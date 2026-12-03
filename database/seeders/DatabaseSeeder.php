@@ -16,10 +16,10 @@ class DatabaseSeeder extends Seeder
     {
         // Cria o usuário Super Admin padrão do sistema
         User::updateOrCreate(
-            ['email' => 'admin@ruver.com.br'], // ⚠️ Altere para o seu e-mail oficial
+            ['email' => 'diogo@ruver.com.br'], // ⚠️ Altere para o seu e-mail oficial
             [
                 'name' => 'Super Admin',
-                'password' => Hash::make('19931993'), // ⚠️ Altere para a senha que desejar
+                'password' => Hash::make('Drc@58699393'), // ⚠️ Altere para a senha que desejar
                 'role' => 'admin', // Define o acesso total
                 'email_verified_at' => now(), // Já valida o e-mail automaticamente
             ]

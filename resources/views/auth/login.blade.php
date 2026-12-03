@@ -41,11 +41,11 @@
             <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-2xl mb-6">
                 <button type="button" id="tab-btn-atleta" onclick="selecionarAbaLogin('atleta')"
                         class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all {{ $abaInicial === 'atleta' ? 'bg-black text-white shadow-sm' : 'text-gray-600 hover:text-black' }}">
-                    Atleta (CPF + WhatsApp)
+                    Sou Atleta
                 </button>
                 <button type="button" id="tab-btn-email" onclick="selecionarAbaLogin('email')"
                         class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all {{ $abaInicial === 'email' ? 'bg-black text-white shadow-sm' : 'text-gray-600 hover:text-black' }}">
-                    E-mail e Senha
+                    Sou organizador
                 </button>
             </div>
 
@@ -96,7 +96,7 @@
                 @csrf
 
                 <p class="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-center font-medium">
-                    Para Organizadores, Administradores e Atletas Estrangeiros (Passaporte).
+                    Para Organizadores ou atletas Estrangeiros (Passaporte).
                 </p>
 
                 <!-- Campo E-mail -->
