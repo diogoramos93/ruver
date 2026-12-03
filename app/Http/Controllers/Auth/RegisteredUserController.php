@@ -34,30 +34,61 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            
-            // Adicionado o 'unique:'.User::class para bloquear CPFs e Passaportes repetidos
-            'cpf' => ['required_without:passaporte', 'nullable', 'string', 'max:14', 'unique:'.User::class],
+
+            // Valida CPF (11 dígitos e unicidade ignorando máscara) e Passaporte
+            'cpf' => [
+                'required_without:passaporte',
+                'nullable',
+                'string',
+                'max:18',
+                function ($attribute, $value, $fail) {
+                    $digits = User::normalizeCpf($value);
+                    if (strlen($digits) !== 11) {
+                        $fail('Informe um CPF válido com 11 dígitos.');
+                        return;
+                    }
+
+                    $exists = User::whereRaw("REPLACE(REPLACE(REPLACE(cpf, '.', ''), '-', ''), ' ', '') = ?", [$digits])->exists();
+                    if ($exists) {
+                        $fail('Este CPF já está cadastrado em nosso sistema.');
+                    }
+                },
+            ],
             'passaporte' => ['required_without:cpf', 'nullable', 'string', 'max:30', 'unique:'.User::class],
-            
+
             'data_nascimento' => ['required', 'date'],
-            'telefone' => ['nullable', 'string', 'max:20'],
+            'telefone' => [
+                'required',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) use ($request) {
+                    $digits = preg_replace('/\D/', '', (string) $value);
+                    $minDigits = $request->filled('cpf') ? 10 : 8;
+                    if (strlen($digits) < $minDigits) {
+                        $fail('Informe um número de WhatsApp / Telefone válido com DDD.');
+                    }
+                },
+            ],
         ], [
             // Mensagens personalizadas de erro
             'cpf.required_without' => 'Você precisa informar o CPF ou o Passaporte.',
             'passaporte.required_without' => 'Você precisa informar o Passaporte ou o CPF.',
-            'cpf.unique' => 'Este CPF já está cadastrado em nosso sistema.',
             'passaporte.unique' => 'Este Passaporte já está cadastrado em nosso sistema.',
+            'telefone.required' => 'O campo WhatsApp / Telefone é obrigatório.',
         ]);
+
+        $cpfDigits = User::normalizeCpf($request->cpf);
+        $cpfFormatado = $cpfDigits !== '' ? User::formatCpf($cpfDigits) : null;
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => 'cliente', // <-- Mantido do seu original
-            'cpf' => $request->cpf,
-            'passaporte' => $request->passaporte,
+            'cpf' => $cpfFormatado,
+            'passaporte' => $request->passaporte ? trim($request->passaporte) : null,
             'data_nascimento' => $request->data_nascimento,
-            'telefone' => $request->telefone,
+            'telefone' => trim($request->telefone),
         ]);
 
         event(new Registered($user));

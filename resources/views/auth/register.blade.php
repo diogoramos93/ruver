@@ -48,7 +48,7 @@
                     <!-- CPF -->
                     <div>
                         <label for="cpf" class="block text-sm font-bold text-gray-700 mb-1.5">CPF</label>
-                        <input id="cpf" type="text" name="cpf" value="{{ old('cpf') }}" 
+                        <input id="cpf" type="text" name="cpf" value="{{ old('cpf') }}" inputmode="numeric" maxlength="14"
                                class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black px-4 py-3 text-sm transition"
                                placeholder="000.000.000-00">
                         @error('cpf') <p class="text-red-500 text-xs font-bold mt-1.5">{{ $message }}</p> @enderror
@@ -77,8 +77,8 @@
 
                     <!-- Telefone -->
                     <div>
-                        <label for="telefone" class="block text-sm font-bold text-gray-700 mb-1.5">WhatsApp / Telefone</label>
-                        <input id="telefone" type="text" name="telefone" value="{{ old('telefone') }}" 
+                        <label for="telefone" class="block text-sm font-bold text-gray-700 mb-1.5">WhatsApp / Telefone *</label>
+                        <input id="telefone" type="text" name="telefone" value="{{ old('telefone') }}" required inputmode="tel" maxlength="20"
                                class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black px-4 py-3 text-sm transition"
                                placeholder="(00) 00000-0000">
                         @error('telefone') <p class="text-red-500 text-xs font-bold mt-1.5">{{ $message }}</p> @enderror
@@ -125,6 +125,48 @@
             &copy; {{ date('Y') }} {{ config('app.name', 'Ruver') }}. Todos os direitos reservados.
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const cpfInput = document.getElementById('cpf');
+            const telInput = document.getElementById('telefone');
+
+            if (cpfInput) {
+                const aplicarMascaraCpf = (valor) => {
+                    let v = valor.replace(/\D/g, '').slice(0, 11);
+                    v = v.replace(/(\d{3})(\d)/, '$1.$2');
+                    v = v.replace(/(\d{3})(\d)/, '$1.$2');
+                    v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+                    return v;
+                };
+                cpfInput.addEventListener('input', function () {
+                    this.value = aplicarMascaraCpf(this.value);
+                });
+            }
+
+            if (telInput) {
+                const aplicarMascaraTel = (valor) => {
+                    if (valor.trim().startsWith('+')) {
+                        return '+' + valor.replace(/[^\d\s()-]/g, '').slice(0, 19);
+                    }
+                    let v = valor.replace(/\D/g, '').slice(0, 11);
+                    if (v.length > 10) {
+                        v = v.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+                    } else if (v.length > 6) {
+                        v = v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+                    } else if (v.length > 2) {
+                        v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+                    } else if (v.length > 0) {
+                        v = v.replace(/^(\d*)/, '($1');
+                    }
+                    return v;
+                };
+                telInput.addEventListener('input', function () {
+                    this.value = aplicarMascaraTel(this.value);
+                });
+            }
+        });
+    </script>
 
 </body>
 </html>
