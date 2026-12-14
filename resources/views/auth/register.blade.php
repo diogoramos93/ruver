@@ -80,7 +80,7 @@
                         <label for="telefone" class="block text-sm font-bold text-gray-700 mb-1.5">WhatsApp / Telefone *</label>
                         <input id="telefone" type="text" name="telefone" value="{{ old('telefone') }}" required inputmode="tel" maxlength="20"
                                class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black px-4 py-3 text-sm transition"
-                               placeholder="(00) 00000-0000">
+                               placeholder="+00(00) 00000-0000">
                         @error('telefone') <p class="text-red-500 text-xs font-bold mt-1.5">{{ $message }}</p> @enderror
                     </div>
 
