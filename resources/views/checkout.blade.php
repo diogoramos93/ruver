@@ -187,7 +187,6 @@
                                                     </div>
 
                                                     <div class="flex-1 w-full">
-                                                        <!-- Título do produto com aviso de (Opcional) -->
                                                         <label class="block text-sm font-extrabold text-gray-900 mb-0.5">
                                                             {{ $produto->titulo }} <span class="text-gray-400 font-normal">(Opcional)</span>
                                                         </label>
@@ -198,17 +197,13 @@
                                                             <p class="text-[11px] text-gray-500 mb-2">Item opcional. Escolha um tamanho se desejar.</p>
                                                         @endif
                                                         
-                                                        <!-- Select SEM o 'required' 👇 -->
                                                         <select name="participantes[{{ $ticket->id }}][{{ $i }}][produtos][{{ $produto->id }}]" onchange="recalcularTotalCheckout()" class="select-produto-attr w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black text-sm bg-white font-semibold text-gray-700" data-taxa-organizador="{{ $ticket->taxa_organizador ?? 'repassar' }}">
                                                             
-                                                            <!-- Opção padrão agora permite que o usuário não escolha nada -->
                                                             <option value="" data-preco="0" selected>Não desejo este item</option>
                                                             
                                                             @foreach($produto->attributes as $attr)
                                                                 @php
                                                                     $precoTotalAttr = (float) $attr->preco_adicional + (float) ($produto->preco_base ?? 0);
-                                                                    
-                                                                    // Mantém a trava APENAS visual para o que estiver esgotado
                                                                     $esgotado = !is_null($attr->estoque) && $attr->estoque <= 0;
                                                                 @endphp
                                                                 
@@ -298,7 +293,6 @@
                             <span id="valor_produtos_texto">R$ 0,00</span>
                         </div>
 
-                        <!-- ID linha_taxa ADICIONADO AQUI -->
                         <div class="flex justify-between text-sm text-gray-600 hidden" id="linha_taxa">
                             <span>Taxa da Plataforma</span>
                             <span id="valor_taxa_texto">R$ 0,00</span>
@@ -459,7 +453,7 @@
                 <h3 id="tituloModalTermo" class="text-lg font-extrabold text-gray-900">Termos</h3>
                 <button type="button" onclick="fecharModalTermo()" class="text-gray-400 hover:text-black text-2xl font-bold leading-none">&times;</button>
             </div>
-            <div id="conteudoModalTermo" class="p-6 overflow-y-auto text-sm text-gray-700 space-y-3 whitespace-pre-line leading-relaxed"></div>
+            <div id="conteudoModalTermo" class="p-6 overflow-y-auto text-sm text-gray-700 space-y-3 leading-relaxed"></div>
             <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
                 <button type="button" onclick="fecharModalTermo()" class="text-xs font-bold text-gray-600 hover:text-black px-4 py-2.5 rounded-xl transition">
                     Fechar
@@ -472,10 +466,10 @@
     </div>
 
     <script>
-        const textoRegulamentoEvento = @json($event->descricao ?? $event->description ?? 'Consulte as regras e informações gerais na página do evento.');
+        const textoRegulamentoEvento = @json(!empty($event->regulamentos) ? $event->regulamentos : '<p>Regulamento não informado para este evento.</p>');
         const nomeResponsavelTermo = @json($organizer->nome ?? $organizer->name ?? $event->organizer->nome ?? $event->organizer->name ?? config('app.name', 'Plataforma'));
 
-        const textoTermosPlataforma = `A inscrição é intermediada pela plataforma, sendo o organizador ("${nomeResponsavelTermo}") responsável pela realização do evento, entrega de kits, percurso, horários, cronometragem e eventuais alterações ou políticas específicas da prova.\n\nAo concluir a inscrição, você concorda com o tratamento dos dados informados para fins de inscrição, identificação no evento e comunicação relacionada à prova, nos termos da legislação aplicável.`;
+        const textoTermosPlataforma = `<p>A inscrição é intermediada pela plataforma, sendo o organizador (<strong>${nomeResponsavelTermo}</strong>) responsável pela realização do evento, entrega de kits, percurso, horários, cronometragem e eventuais alterações ou políticas específicas da prova.</p><p>Ao concluir a inscrição, você concorda com o tratamento dos dados informados para fins de inscrição, identificação no evento e comunicação relacionada à prova, nos termos da legislação aplicável.</p>`;
 
         function abrirModalTermo(tipo) {
             const modal = document.getElementById('modalTermoCheckout');
@@ -484,10 +478,10 @@
 
             if (tipo === 'regulamento') {
                 titulo.textContent = 'Regulamento do Evento';
-                corpo.textContent = textoRegulamentoEvento;
+                corpo.innerHTML = textoRegulamentoEvento;
             } else {
                 titulo.textContent = 'Termos de Uso';
-                corpo.textContent = textoTermosPlataforma;
+                corpo.innerHTML = textoTermosPlataforma;
             }
 
             modal.classList.remove('hidden');
@@ -600,14 +594,13 @@
             let novoSubtotalIngressos = 0; 
             let subtotalIngressosCheio = 0; 
             let totalDescontoIdoso = 0;
-            let taxaTotal = 0; // Taxa calculada dinamicamente
+            let taxaTotal = 0;
 
-            // 1. Recalcula Ingressos e aplica as regras de taxa INDIVIDUAIS
             document.querySelectorAll('.input-nascimento').forEach(input => {
                 let precoBase = parseFloat(input.getAttribute('data-preco')) || 0;
                 let precoFinal = precoBase;
                 let aceitaIdoso = input.getAttribute('data-aceita-meia-idoso') === 'true';
-                let taxaOrg = input.getAttribute('data-taxa-organizador'); // 'absorver' ou 'repassar'
+                let taxaOrg = input.getAttribute('data-taxa-organizador');
                 
                 if (aceitaIdoso && input.value) {
                     let idade = calcularIdadeJS(input.value);
@@ -620,7 +613,6 @@
                 subtotalIngressosCheio += precoBase;
                 novoSubtotalIngressos += precoFinal;
 
-                // NOVA REGRA DE TAXA: Só soma se não for "absorver"
                 if (taxaOrg !== 'absorver') {
                     if (tipoTaxaPlataforma === 'fixo') {
                         taxaTotal += taxaPlataformaValor;
@@ -643,16 +635,14 @@
                 linhaDescontoIdoso.classList.add('hidden');
             }
 
-            // 2. Recalcula Produtos / Kits
             document.querySelectorAll('.select-produto-attr').forEach(select => {
                 const selectedOpt = select.options[select.selectedIndex];
-                let taxaOrg = select.getAttribute('data-taxa-organizador'); // 'absorver' ou 'repassar'
+                let taxaOrg = select.getAttribute('data-taxa-organizador');
 
                 if (selectedOpt && selectedOpt.dataset.preco) {
                     let precoProduto = parseFloat(selectedOpt.dataset.preco) || 0;
                     totalProdutos += precoProduto;
 
-                    // Produtos vinculados ao ingresso também seguem a regra do ingresso
                     if (taxaOrg !== 'absorver' && tipoTaxaPlataforma !== 'fixo') {
                         taxaTotal += precoProduto * (taxaPlataformaValor / 100);
                     }
@@ -668,16 +658,14 @@
                 linhaProdutos.classList.add('hidden');
             }
 
-            // 3. Atualiza na tela a Taxa da Plataforma
             const linhaTaxa = document.getElementById('linha_taxa');
             if (taxaTotal > 0) {
                 linhaTaxa.classList.remove('hidden');
                 document.getElementById('valor_taxa_texto').textContent = `R$ ${taxaTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             } else {
-                linhaTaxa.classList.add('hidden'); // Esconde a linha se a taxa cobrada for ZERO!
+                linhaTaxa.classList.add('hidden');
             }
 
-            // 4. Calcula Total Final
             const subtotalComTudo = subtotalComMeia + totalProdutos + taxaTotal;
             const totalComDesconto = Math.max(0, subtotalComTudo - valorDescontoGlobal);
 
