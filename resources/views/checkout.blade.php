@@ -392,6 +392,24 @@
                             </div>
                         </div>
 
+                        <!-- Aceite de Regulamento e Termos -->
+                        <div class="mb-5 bg-gray-50 border border-gray-200 rounded-2xl p-3.5">
+                            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                                <input type="checkbox" name="aceite_termos" id="aceite_termos" value="1" required
+                                       class="mt-0.5 rounded border-gray-300 text-black focus:ring-black w-4 h-4 shrink-0 cursor-pointer">
+                                <span class="text-xs text-gray-600 leading-relaxed">
+                                    Li e concordo com o
+                                    <button type="button" onclick="abrirModalTermo('regulamento')" class="font-extrabold text-gray-900 underline hover:text-black">
+                                        regulamento deste evento
+                                    </button>
+                                    e com os
+                                    <button type="button" onclick="abrirModalTermo('plataforma')" class="font-extrabold text-gray-900 underline hover:text-black">
+                                        Termos de Uso
+                                    </button>.
+                                </span>
+                            </label>
+                        </div>
+
                         <input type="hidden" name="cupom_codigo" id="cupom_aplicado">
                         <input type="hidden" name="valor_total_pedido" value="0">
 
@@ -434,7 +452,57 @@
         </div>
     </div>
 
+    <!-- Modal Regulamento / Termos -->
+    <div id="modalTermoCheckout" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="fecharModalTermo()">
+        <div class="bg-white rounded-3xl max-w-xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 id="tituloModalTermo" class="text-lg font-extrabold text-gray-900">Termos</h3>
+                <button type="button" onclick="fecharModalTermo()" class="text-gray-400 hover:text-black text-2xl font-bold leading-none">&times;</button>
+            </div>
+            <div id="conteudoModalTermo" class="p-6 overflow-y-auto text-sm text-gray-700 space-y-3 whitespace-pre-line leading-relaxed"></div>
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
+                <button type="button" onclick="fecharModalTermo()" class="text-xs font-bold text-gray-600 hover:text-black px-4 py-2.5 rounded-xl transition">
+                    Fechar
+                </button>
+                <button type="button" onclick="aceitarEFecharModalTermo()" class="bg-black hover:bg-gray-800 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition">
+                    Li e concordo
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        const textoRegulamentoEvento = @json($event->descricao ?? $event->description ?? 'Consulte as regras e informações gerais na página do evento.');
+        const nomeResponsavelTermo = @json($organizer->nome ?? $organizer->name ?? $event->organizer->nome ?? $event->organizer->name ?? config('app.name', 'Plataforma'));
+
+        const textoTermosPlataforma = `A inscrição é intermediada pela plataforma, sendo o organizador ("${nomeResponsavelTermo}") responsável pela realização do evento, entrega de kits, percurso, horários, cronometragem e eventuais alterações ou políticas específicas da prova.\n\nAo concluir a inscrição, você concorda com o tratamento dos dados informados para fins de inscrição, identificação no evento e comunicação relacionada à prova, nos termos da legislação aplicável.`;
+
+        function abrirModalTermo(tipo) {
+            const modal = document.getElementById('modalTermoCheckout');
+            const titulo = document.getElementById('tituloModalTermo');
+            const corpo = document.getElementById('conteudoModalTermo');
+
+            if (tipo === 'regulamento') {
+                titulo.textContent = 'Regulamento do Evento';
+                corpo.textContent = textoRegulamentoEvento;
+            } else {
+                titulo.textContent = 'Termos de Uso';
+                corpo.textContent = textoTermosPlataforma;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function fecharModalTermo() {
+            document.getElementById('modalTermoCheckout').classList.add('hidden');
+        }
+
+        function aceitarEFecharModalTermo() {
+            const checkbox = document.getElementById('aceite_termos');
+            if (checkbox) checkbox.checked = true;
+            fecharModalTermo();
+        }
+
         function abrirModalImagem(src) {
             const modal = document.getElementById('modalImagemProduto');
             const img = document.getElementById('imagemAmpliadaSrc');
@@ -493,6 +561,15 @@
                     }
                 }
             }
+
+            const aceiteTermos = document.getElementById('aceite_termos');
+            if (aceiteTermos && !aceiteTermos.checked) {
+                e.preventDefault();
+                alert('Você precisa concordar com o regulamento do evento e os Termos de Uso para continuar.');
+                aceiteTermos.focus();
+                return false;
+            }
+
             return true;
         }
 
