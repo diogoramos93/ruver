@@ -103,6 +103,23 @@
                     </div>
                 </div>
 
+                <!-- Aceite dos Termos de Uso -->
+                <div class="bg-gray-50 border border-gray-200 rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer select-none">
+                        <input id="aceite_termos" type="checkbox" name="aceite_termos" value="1" {{ old('aceite_termos') ? 'checked' : '' }} required
+                               class="mt-0.5 rounded border-gray-300 text-black focus:ring-black w-4 h-4 shrink-0 cursor-pointer">
+                        <span class="text-xs text-gray-600 leading-relaxed">
+                            Li e concordo com os
+                            <button type="button" id="btnAbrirTermosCadastro"
+                                    class="font-extrabold text-gray-900 underline hover:text-black">
+                                Termos de Uso
+                            </button>
+                            da plataforma. *
+                        </span>
+                    </label>
+                    @error('aceite_termos') <p class="text-red-500 text-xs font-bold mt-1.5">{{ $message }}</p> @enderror
+                </div>
+
                 <!-- Botão de Cadastro -->
                 <button type="submit" class="w-full bg-black hover:bg-gray-800 text-white font-bold py-4 px-4 rounded-xl shadow-md transition-all flex justify-center items-center mt-6 group">
                     Criar Minha Conta
@@ -123,6 +140,51 @@
         <!-- Rodapé -->
         <div class="mt-8 w-full text-center text-xs text-gray-400 font-medium">
             &copy; {{ date('Y') }} {{ config('app.name', 'Ruver') }}. Todos os direitos reservados.
+        </div>
+    </div>
+
+    <!-- Modal Termos de Uso (Texto Puro) -->
+    <div id="modalTermosCadastro" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="boxModalTermosCadastro" class="bg-white rounded-3xl max-w-xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-gray-900">Termos de Uso</h3>
+                <button type="button" id="btnFecharTermosCadastro" class="text-gray-400 hover:text-black text-2xl font-bold leading-none">&times;</button>
+            </div>
+            <div id="textoTermosCadastro" class="p-6 overflow-y-auto text-sm text-gray-700 whitespace-pre-line leading-relaxed">TERMOS DE USO DA PLATAFORMA
+
+Esta plataforma atua como ambiente digital de intermediação de inscrições e divulgação de eventos esportivos promovidos por organizadores independentes.
+
+Ao concluir sua inscrição, você declara estar ciente e concordar com as seguintes condições:
+
+1. Papel da Plataforma e Responsabilidade do Organizador
+A plataforma limita sua atuação à divulgação dos eventos e ao processamento tecnológico das inscrições e pagamentos. A organização, realização, segurança, percurso, entrega de kits, cronometragem e eventuais alterações ou cancelamentos do evento são de responsabilidade exclusiva do respectivo organizador. Antes de finalizar a compra, leia atentamente o regulamento do evento.
+
+2. Nota Fiscal
+Por atuar como intermediadora tecnológica, a emissão da Nota Fiscal referente ao valor da inscrição é de responsabilidade integral do organizador do evento, devendo ser solicitada diretamente a ele.
+
+3. Pagamentos e Confirmação
+a) Boleto Bancário: está condicionado ao pagamento até a data de vencimento; o não pagamento no prazo acarreta o cancelamento automático da inscrição e a liberação da vaga.
+b) PIX e Cartão de Crédito: possuem confirmação imediata após a aprovação da operadora, podendo passar por análise antifraude com prazo de confirmação de até 24 horas.
+
+4. Veracidade dos Dados e Benefícios Legais
+Todos os dados informados no cadastro e no checkout devem ser verídicos e completos. Em caso de informações falsas ou uso indevido de descontos legais (como meia-entrada para pessoas com 60 anos ou mais ou categorias PCD), a inscrição poderá ser cancelada, sem prejuízo das medidas legais cabíveis.
+
+5. Cancelamentos e Reembolsos
+O direito de arrependimento previsto no art. 49 do Código de Defesa do Consumidor (até 7 dias corridos após a compra, desde que solicitado antes da realização do evento) é respeitado. Após esse prazo, eventuais pedidos de cancelamento, reembolso ou transferência de titularidade seguem exclusivamente as regras definidas no regulamento do organizador do evento.
+
+6. Privacidade e Compartilhamento de Dados (LGPD)
+Os dados pessoais informados na inscrição não são comercializados. Eles são compartilhados apenas com o organizador do evento e parceiros estritamente necessários para a operação da prova (como cronometragem, seguradora e atendimento ao atleta).
+
+7. Comunicações
+Ao se inscrever, você receberá comunicações essenciais sobre o seu pedido e o evento (como comprovante, código de check-in e avisos operacionais), podendo cancelar o recebimento de novidades sobre próximos eventos a qualquer momento pelo link de descadastramento nos e-mails.</div>
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
+                <button type="button" id="btnCancelarTermosCadastro" class="text-xs font-bold text-gray-600 hover:text-black px-4 py-2.5 rounded-xl transition">
+                    Fechar
+                </button>
+                <button type="button" id="btnAceitarTermosCadastro" class="bg-black hover:bg-gray-800 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition">
+                    Li e concordo
+                </button>
+            </div>
         </div>
     </div>
 
@@ -163,6 +225,43 @@
                 };
                 telInput.addEventListener('input', function () {
                     this.value = aplicarMascaraTel(this.value);
+                });
+            }
+
+            const modalTermos = document.getElementById('modalTermosCadastro');
+            const boxModalTermos = document.getElementById('boxModalTermosCadastro');
+            const btnAbrirTermos = document.getElementById('btnAbrirTermosCadastro');
+            const btnFecharTermos = document.getElementById('btnFecharTermosCadastro');
+            const btnCancelarTermos = document.getElementById('btnCancelarTermosCadastro');
+            const btnAceitarTermos = document.getElementById('btnAceitarTermosCadastro');
+            const checkboxTermos = document.getElementById('aceite_termos');
+
+            const abrirModal = () => {
+                if (modalTermos) modalTermos.classList.remove('hidden');
+            };
+
+            const fecharModal = () => {
+                if (modalTermos) modalTermos.classList.add('hidden');
+            };
+
+            if (btnAbrirTermos) btnAbrirTermos.addEventListener('click', abrirModal);
+            if (btnFecharTermos) btnFecharTermos.addEventListener('click', fecharModal);
+            if (btnCancelarTermos) btnCancelarTermos.addEventListener('click', fecharModal);
+
+            if (btnAceitarTermos) {
+                btnAceitarTermos.addEventListener('click', function () {
+                    if (checkboxTermos) checkboxTermos.checked = true;
+                    fecharModal();
+                });
+            }
+
+            if (modalTermos) {
+                modalTermos.addEventListener('click', fecharModal);
+            }
+
+            if (boxModalTermos) {
+                boxModalTermos.addEventListener('click', function (e) {
+                    e.stopPropagation();
                 });
             }
         });
