@@ -20,6 +20,7 @@
                     <a href="{{ route('admin.dashboard') }}" class="text-sm font-semibold text-gray-400 hover:text-white transition pb-1">Dashboard</a>
                     <a href="{{ route('admin.organizers.index') }}" class="text-sm font-semibold text-gray-400 hover:text-white transition pb-1">Organizadores</a>
                     <a href="{{ route('admin.events.index') }}" class="text-sm font-bold text-white border-b-2 border-white pb-1">Todos os Eventos</a>
+                    <a href="{{ route('admin.pages.index') }}" class="text-sm font-semibold text-gray-400 hover:text-white transition pb-1">Páginas Públicas</a>
                 </div>
             </div>
         </div>

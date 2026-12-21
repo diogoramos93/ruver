@@ -448,12 +448,12 @@
 
     <!-- Modal Regulamento / Termos -->
     <div id="modalTermoCheckout" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="fecharModalTermo()">
-        <div class="bg-white rounded-3xl max-w-xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[82vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                 <h3 id="tituloModalTermo" class="text-lg font-extrabold text-gray-900">Termos</h3>
                 <button type="button" onclick="fecharModalTermo()" class="text-gray-400 hover:text-black text-2xl font-bold leading-none">&times;</button>
             </div>
-            <div id="conteudoModalTermo" class="p-6 overflow-y-auto text-sm text-gray-700 space-y-3 leading-relaxed"></div>
+            <div id="conteudoModalTermo" class="p-6 overflow-y-auto text-sm text-gray-700 leading-relaxed [&_h2]:text-base [&_h2]:font-extrabold [&_h2]:text-gray-900 [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-sm [&_h3]:font-bold [&_h3]:text-gray-900 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-3 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-3 [&_ol]:space-y-1.5"></div>
             <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
                 <button type="button" onclick="fecharModalTermo()" class="text-xs font-bold text-gray-600 hover:text-black px-4 py-2.5 rounded-xl transition">
                     Fechar
@@ -465,11 +465,26 @@
         </div>
     </div>
 
+    @php
+        $paginaTermosUso = null;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('public_pages')) {
+                $paginaTermosUso = \App\Models\PublicPage::publicadas()
+                    ->where('slug', 'termos-de-uso')
+                    ->first();
+            }
+        } catch (\Throwable $e) {
+            $paginaTermosUso = null;
+        }
+    @endphp
+
     <script>
         const textoRegulamentoEvento = @json(!empty($event->regulamentos) ? $event->regulamentos : '<p>Regulamento não informado para este evento.</p>');
+        const tituloTermosBanco = @json($paginaTermosUso?->titulo ?? 'Termos de Uso');
+        const textoTermosBanco = @json($paginaTermosUso?->renderHtml());
         const nomeResponsavelTermo = @json($organizer->nome ?? $organizer->name ?? $event->organizer->nome ?? $event->organizer->name ?? config('app.name', 'Plataforma'));
 
-        const textoTermosPlataforma = `<p>A inscrição é intermediada pela plataforma, sendo o organizador (<strong>${nomeResponsavelTermo}</strong>) responsável pela realização do evento, entrega de kits, percurso, horários, cronometragem e eventuais alterações ou políticas específicas da prova.</p><p>Ao concluir a inscrição, você concorda com o tratamento dos dados informados para fins de inscrição, identificação no evento e comunicação relacionada à prova, nos termos da legislação aplicável.</p>`;
+        const textoTermosPlataforma = textoTermosBanco || `<p>A inscrição é intermediada pela plataforma, sendo o organizador (<strong>${nomeResponsavelTermo}</strong>) responsável pela realização do evento, entrega de kits, percurso, horários, cronometragem e eventuais alterações ou políticas específicas da prova.</p><p>Ao concluir a inscrição, você concorda com o tratamento dos dados informados para fins de inscrição, identificação no evento e comunicação relacionada à prova, nos termos da legislação aplicável.</p>`;
 
         function abrirModalTermo(tipo) {
             const modal = document.getElementById('modalTermoCheckout');
@@ -480,10 +495,11 @@
                 titulo.textContent = 'Regulamento do Evento';
                 corpo.innerHTML = textoRegulamentoEvento;
             } else {
-                titulo.textContent = 'Termos de Uso';
+                titulo.textContent = tituloTermosBanco;
                 corpo.innerHTML = textoTermosPlataforma;
             }
 
+            corpo.scrollTop = 0;
             modal.classList.remove('hidden');
         }
 

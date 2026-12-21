@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\PublicPage;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        View::composer([
+            'welcome',
+            'event-show',
+            'resultados-index',
+            'event-resultados',
+            'public-page-show',
+        ], function ($view) {
+            $footerPublicPages = Schema::hasTable('public_pages')
+                ? PublicPage::noRodape()->orderBy('titulo')->get(['titulo', 'slug'])
+                : collect();
+
+            $view->with('footerPublicPages', $footerPublicPages);
+        });
     }
 }

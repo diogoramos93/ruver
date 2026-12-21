@@ -223,6 +223,7 @@
         <footer class="bg-black text-gray-400 py-6 mt-12 border-t border-gray-900 text-xs pb-28 lg:pb-6">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                 <p class="text-gray-300">&copy; {{ date('Y') }} IngressosApp. Todos os direitos reservados.</p>
+                @include('partials.footer-public-pages')
             </div>
         </footer>
 

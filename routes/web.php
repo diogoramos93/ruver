@@ -44,6 +44,7 @@ Route::get('/', [PublicController::class, 'index'])->name('home');
 Route::get('/evento/{slug}', [PublicController::class, 'show'])->name('event.show');
 Route::get('/evento/{slug}/resultados', [PublicController::class, 'resultados'])->name('event.resultados');
 Route::get('/resultados', [PublicController::class, 'listaResultados'])->name('resultados.index');
+Route::get('/p/{slug}', [\App\Http\Controllers\PublicPageViewController::class, 'show'])->name('public.page.show');
 
 // ==========================================
 
@@ -211,6 +212,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/organizers/{organizer}', [\App\Http\Controllers\Admin\OrganizerController::class, 'update'])->name('organizers.update');
     Route::get('/events', [\App\Http\Controllers\Admin\EventController::class, 'index'])->name('events.index');
     Route::delete('/events/{event}', [\App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('events.destroy');
+    Route::get('/paginas', [\App\Http\Controllers\Admin\PublicPageController::class, 'index'])->name('pages.index');
+    Route::get('/paginas/criar', [\App\Http\Controllers\Admin\PublicPageController::class, 'create'])->name('pages.create');
+    Route::post('/paginas', [\App\Http\Controllers\Admin\PublicPageController::class, 'store'])->name('pages.store');
+    Route::get('/paginas/{page}/editar', [\App\Http\Controllers\Admin\PublicPageController::class, 'edit'])->name('pages.edit');
+    Route::put('/paginas/{page}', [\App\Http\Controllers\Admin\PublicPageController::class, 'update'])->name('pages.update');
+    Route::patch('/paginas/{page}/alternar-status', [\App\Http\Controllers\Admin\PublicPageController::class, 'toggleStatus'])->name('pages.toggle');
+    Route::delete('/paginas/{page}', [\App\Http\Controllers\Admin\PublicPageController::class, 'destroy'])->name('pages.destroy');
 });
 
 // Rotas Comprador Atleta
