@@ -23,42 +23,78 @@ O QUE NÃO FAZER NO SERVIDOR:
 NUNCA rode o comando "php artisan schedule:work" no servidor real. 
 Isso serve apenas para testar no seu computador local.
 
-
-RODAR ISSO  php artisan schedule:work para projeto no computador fora da producao
-
+RODAR ISSO php artisan schedule:work para projeto no computador fora da produção
 
 
+=========================================================
+PRIMEIRA INSTALAÇÃO / ZERAR BANCO EM PRODUÇÃO
+=========================================================
 
-Resumo do seu dia a dia
-Altere e teste no seu Mac (VS Code): mexa nos arquivos normalmente até funcionar como você quer.
+1. Criar o link das imagens (storage) se ainda não existir:
+php artisan storage:link
 
-Suba para o GitHub (no terminal do VS Code):
+2. Conferir o e-mail e senha do Super Admin em:
+database/seeders/DatabaseSeeder.php
 
-Bash
+3. Para rodar apenas novas tabelas sem apagar dados:
+php artisan migrate --force
+
+4. ⚠️ APENAS se quiser ZERAR 100% o banco de dados e recriar o Super Admin do zero:
+php artisan migrate:fresh --seed --force
+(CUIDADO: esse comando apaga TODOS os eventos, pedidos, usuários e páginas!)
+
+5. Páginas Públicas (Termos de Uso e Política de Privacidade):
+Após subir, entre no painel Super Admin > "Páginas Públicas" (/admin/paginas):
+- Crie a página com slug "termos-de-uso" e status "Publicada" (ela alimenta o link no cadastro e o modal do checkout).
+- Crie "politica-de-privacidade" e marque "Marcar para rodapé" nas páginas que quiser exibir no rodapé do site.
+
+
+=========================================================
+RESUMO DO SEU DIA A DIA
+=========================================================
+
+1. Altere e teste no seu Mac (VS Code): mexa nos arquivos normalmente até funcionar como você quer.
+
+2. Suba para o GitHub (no terminal do VS Code):
 git add .
 git commit -m "ajuste no CheckoutController para validar cupom"
 git push origin main
 Verificação: o terminal exibe main -> main sem erro.
 
-Atualize o servidor de produção: entre na pasta do site e rode:
-
-Bash
+3. Atualize o servidor de produção: entre na pasta do site e rode:
 git pull origin main
-Verificação: o terminal mostra os arquivos atualizados na tela.
 
-Atualize o cache do Laravel (quando mexer em código, rotas, config ou views):
+4. Rode novas migrations (se houver tabela/coluna nova no commit):
+php artisan migrate --force
 
-Bash
+5. Atualize assets e caches do Laravel (quando mexer em código, rotas, config, CSS ou views):
+npm run build
 php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
-(Se mexer em CSS/JS/Blade com build de assets, rode também npm run build.)Verificação: a página abre no navegador refletindo sua alteração.
-
-Esse ciclo inteiro é o que você vai repetir no dia a dia.
------------------//------
+Verificação: a página abre no navegador refletindo sua alteração.
 
 
-2. Emergência: desfazer a última versão (ruver_v5 $\rightarrow$ ruver_v4)No seu Mac (terminal do VS Code):Liste os últimos commits para pegar o código de 7 letras da versão com erro:Bashgit log --oneline -n 5
-Desfaça aquele commit específico e envie para o GitHub (troque CODIGO pelo código de 7 letras):Bashgit revert CODIGO --no-edit
+=========================================================
+2. EMERGÊNCIA: DESFAZER A ÚLTIMA VERSÃO
+=========================================================
+
+No seu Mac (terminal do VS Code):
+Liste os últimos commits para pegar o código de 7 letras da versão com erro:
+git log --oneline -n 5
+
+Desfaça aquele commit específico e envie para o GitHub (troque CODIGO pelo código de 7 letras):
+git revert CODIGO --no-edit
 git push origin main
-No servidor de produção (na pasta do projeto):Puxe a restauração e limpe o cache:Bashgit pull origin main
+
+No servidor de produção (na pasta do projeto):
+Puxe a restauração e limpe o cache:
+git pull origin main
+npm run build
 php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
-3. Limpar testes locais antes de fazer commitSe mexeu nos arquivos no seu Mac, ainda não deu git commit e quer descartar tudo o que alterou:Bashgit checkout -- .
+
+
+=========================================================
+3. LIMPAR TESTES LOCAIS ANTES DE FAZER COMMIT
+=========================================================
+
+Se mexeu nos arquivos no seu Mac, ainda não deu git commit e quer descartar tudo o que alterou:
+git checkout -- .

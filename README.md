@@ -1,58 +1,109 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Ruver — Plataforma de Inscrições Esportivas e Eventos (White-Label)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plataforma web desenvolvida em **Laravel 13**, **Tailwind CSS** e **Alpine.js** para gestão de eventos esportivos, venda de ingressos com split de pagamentos, formulários dinâmicos, check-in por QR Code, resultados de provas e operação white-label por domínio personalizado.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Principais Funcionalidades
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Portal Público e White-Label (`IdentifyTenant`)
+- Listagem de eventos ativos com busca, paginação/scroll infinito e favoritos.
+- Suporte a **domínio personalizado por organizador** via middleware [IdentifyTenant](app/Http/Middleware/IdentifyTenant.php) (logo, ícone/favicon, cor da marca e filtragem exclusiva de eventos do organizador).
+- Páginas de evento com tags Open Graph, cronômetro de encerramento, lotes/categorias, regulamento e divulgação de resultados.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Autenticação por Perfil
+- **Atleta (`cliente`):** Login rápido por **CPF + WhatsApp/Telefone** (`POST /login-atleta`) com normalização automática de dígitos/DDI e proteção contra força bruta (`RateLimiter`), além da aba tradicional de **E-mail e Senha** (para estrangeiros com passaporte, organizadores e administradores).
+- **Cadastro (`/register`):** Validação de unicidade de CPF (ignorando máscara) ou Passaporte, WhatsApp/Telefone obrigatório e aceite dos Termos de Uso (`/p/termos-de-uso`).
+- **Organizador (`organizador`):** Acesso ao painel `/painel`.
+- **Super Admin (`admin`):** Acesso ao painel `/admin` (usuário inicial definido em `database/seeders/DatabaseSeeder.php`).
 
-## Learning Laravel
+### 3. Checkout, Regras de Inscrição e Pagamentos (Asaas)
+- Seleção de múltiplos ingressos e produtos/kits adicionais por participante.
+- Formulários dinâmicos customizáveis por evento e lote.
+- Regra de idade mínima e desconto de 50% para idosos (60+ anos) quando habilitado no lote.
+- Cupons de desconto com validação de vigência, limite de usos e aplicação no backend.
+- Aceite obrigatório de regulamento do evento e **Termos de Uso** (carregados dinamicamente da página pública `termos-de-uso` quando publicada).
+- Integração com **Asaas** (`AsaasPaymentService`):
+  - **PIX** (QR Code dinâmico + Copia e Cola com expiração de **15 minutos**).
+  - **Cartão de Crédito** e **Boleto Bancário** (vencimento de 1 dia no gateway e liberação de estoque após 3 dias se pendente).
+  - **Split de pagamento** configurável por organizador (absorver ou repassar taxa da plataforma).
+  - **Webhook Asaas** (`POST /webhook/asaas`) validado por `asaas-access-token` do organizador para confirmação automática ou cancelamento/devolução de estoque.
+- Rotina agendada (`tickets:release-expired`) rodando a cada minuto para cancelar pedidos expirados e devolver ingressos ao estoque.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 4. Ingressos, Portaria (Check-in) e Resultados
+- **Meus Ingressos (`/meus-ingressos`):** Acesso aos pedidos, status de pagamento e ingresso compartilhável com URL assinada (`/ingresso/{participant}`).
+- **Portaria / Check-in (`/validar/{id}/{documento}`):** Validação exclusiva para `organizador` (dono do evento) e `admin`, conferindo CPF/Passaporte normalizado, pagamento confirmado e evitando dupla entrada.
+- **Resultados (`/resultados` e `/evento/{slug}/resultados`):** Leitura automática de arquivos Weclex (`.clac` / `.clax`) e RaceTag (`results.json`).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 5. Painel Super Admin (`/admin`) e Páginas Públicas (`/p/{slug}`)
+- Dashboard financeiro consolidado (faturamento bruto e receita de taxas), gestão de organizadores e moderação de eventos.
+- **Páginas Públicas (`/admin/paginas`):** CRUD completo para criar páginas institucionais (como *Termos de Uso* e *Política de Privacidade*) com editor Markdown seguro contra XSS (`Str::markdown`), slug editável, status `Publicada` / `Rascunho` (rascunhos retornam `404`), botão de copiar link direto (`/p/{slug}`) e flag opcional `exibir_no_rodape` com exibição automática no rodapé das views públicas via `AppServiceProvider`.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Requisitos e Instalação Local
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- PHP `>= 8.3`
+- Composer
+- Node.js & NPM
+- SQLite ou MySQL/MariaDB
 
 ```bash
-composer require laravel/boost --dev
+# 1. Instalar dependências PHP e JS
+composer install
+npm install
 
-php artisan boost:install
+# 2. Configurar ambiente
+cp .env.example .env
+php artisan key:generate
+
+# 3. Criar tabelas e usuário Super Admin
+php artisan migrate --seed
+
+# 4. Criar link simbólico do storage e compilar assets
+php artisan storage:link
+npm run build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Para rodar localmente com agendador de tarefas (expiração de PIX/pedidos):
+```bash
+php artisan serve
+php artisan schedule:work
+```
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Variáveis de Ambiente Principais (`.env`)
 
-## Code of Conduct
+Além das configurações padrão do Laravel (`APP_URL`, `DB_*`, `SESSION_DRIVER`, `CACHE_STORE`), o projeto utiliza em `config/services.php`:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```env
+ASAAS_ENV=sandbox            # sandbox ou production
+ASAAS_MASTER_API_KEY=        # Chave master da plataforma (opcional se usar apenas chaves por organizador)
+ASAAS_MASTER_WALLET_ID=      # Wallet ID master para receber o split da taxa da plataforma
+```
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Deploy e Atualização em Produção
 
-## License
+1. **Puxar código e atualizar dependências/assets:**
+   ```bash
+   git pull origin main
+   composer install --no-dev --optimize-autoloader
+   npm install && npm run build
+   ```
+2. **Aplicar migrations pendentes e caches:**
+   ```bash
+   php artisan migrate --force
+   php artisan storage:link
+   php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
+   ```
+3. **Cron Job no servidor (obrigatório para liberar ingressos expirados a cada minuto):**
+   ```cron
+   * * * * * cd /caminho/para/seu/projeto && php artisan schedule:run >> /dev/null 2>&1
+   ```
+4. **Páginas institucionais iniciais:**
+   No painel `/admin/paginas`, crie a página com slug **`termos-de-uso`** (status *Publicada*) para abastecer automaticamente o link do cadastro (`/register`), o modal de termos no `/checkout` e o rodapé (se marcado *Marcar para rodapé*).
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+*(Consulte também o guia operacional rápido em [LER.txt](LER.txt)).*

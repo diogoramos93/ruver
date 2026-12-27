@@ -3,6 +3,17 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @php
+        $authUser = auth()->user();
+        $authOrganizer = request()->get('currentOrganizer')
+            ?? (($authUser && method_exists($authUser, 'organizer')) ? $authUser->organizer : null);
+
+        $brandIcon = ($authOrganizer && !empty($authOrganizer->icone))
+            ? asset('storage/' . $authOrganizer->icone) . '?v=2'
+            : asset('images/favicon.png') . '?v=2';
+    @endphp
+    <link rel="icon" type="image/png" href="{{ $brandIcon }}">
+    <link rel="shortcut icon" href="{{ $brandIcon }}">
     <title>@yield('title', config('app.name', 'IngressosApp'))</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
