@@ -5,14 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @php
         $authUser = auth()->user();
-        $authOrganizer = request()->get('currentOrganizer')
-            ?? (($authUser && method_exists($authUser, 'organizer')) ? $authUser->organizer : null);
+        $authOrganizer = request()->get('currentOrganizer');
 
-        $brandIcon = ($authOrganizer && !empty($authOrganizer->icone))
-            ? asset('storage/' . $authOrganizer->icone) . '?v=2'
+        if (!$authOrganizer && $authUser) {
+            $authOrganizer = (method_exists($authUser, 'organizer') ? $authUser->organizer : null)
+                ?? (!empty($authUser->organizer_id) ? \App\Models\Organizer::find($authUser->organizer_id) : null)
+                ?? (!empty($authUser->email) ? \App\Models\Organizer::where('email', $authUser->email)->first() : null);
+        }
+
+        $hasValidIcon = $authOrganizer
+            && !empty($authOrganizer->icone)
+            && \Illuminate\Support\Facades\Storage::disk('public')->exists($authOrganizer->icone);
+
+        $brandIconVersion = $authOrganizer?->updated_at?->timestamp ?? 2;
+
+        $brandIcon = $hasValidIcon
+            ? asset('storage/' . $authOrganizer->icone) . '?v=' . $brandIconVersion
             : asset('images/favicon.png') . '?v=2';
+
+        $brandIconExt = strtolower(pathinfo($hasValidIcon ? $authOrganizer->icone : 'favicon.png', PATHINFO_EXTENSION));
+        $brandIconType = match ($brandIconExt) {
+            'svg' => 'image/svg+xml',
+            'ico' => 'image/x-icon',
+            'webp' => 'image/webp',
+            'jpg', 'jpeg' => 'image/jpeg',
+            default => 'image/png',
+        };
     @endphp
-    <link rel="icon" type="image/png" href="{{ $brandIcon }}">
+    <link rel="icon" type="{{ $brandIconType }}" href="{{ $brandIcon }}">
     <link rel="shortcut icon" href="{{ $brandIcon }}">
     <title>@yield('title', config('app.name', 'IngressosApp'))</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
