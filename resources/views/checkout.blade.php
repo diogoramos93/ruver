@@ -210,11 +210,17 @@
                                                             <p class="text-[11px] text-gray-500 mb-2">Item opcional. Escolha um tamanho se desejar.</p>
                                                         @endif
                                                         
-                                                        <select name="participantes[{{ $ticket->id }}][{{ $i }}][produtos][{{ $produto->id }}]" onchange="recalcularTotalCheckout()" class="select-produto-attr w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black text-sm bg-white font-semibold text-gray-700" data-taxa-organizador="{{ $ticket->taxa_organizador ?? 'repassar' }}">
+                                                        <select name="participantes[{{ $ticket->id }}][{{ $i }}][produtos][{{ $produto->id }}]" 
+                                                                required
+                                                                onchange="recalcularTotalCheckout()" 
+                                                                class="select-produto-attr w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black text-sm bg-white font-semibold text-gray-700" 
+                                                                data-taxa-organizador="{{ $ticket->taxa_organizador ?? 'repassar' }}">
                                                             @php
                                                                 $produtoOld = (string) old('participantes.' . $ticket->id . '.' . $i . '.produtos.' . $produto->id, '');
                                                             @endphp
-                                                            <option value="" data-preco="0" {{ $produtoOld === '' ? 'selected' : '' }}>Não desejo este item</option>
+                                                            
+                                                            <option value="" disabled {{ $produtoOld === '' ? 'selected' : '' }} data-preco="0">Selecione uma opção...</option>
+                                                            <option value="nao_desejo" data-preco="0" {{ $produtoOld === 'nao_desejo' ? 'selected' : '' }}>Não desejo este item</option>
                                                             
                                                             @foreach($produto->attributes as $attr)
                                                                 @php
@@ -662,6 +668,13 @@
                 aceiteTermos.focus();
                 return false;
             }
+
+            // Converte "nao_desejo" para vazio antes de enviar ao Laravel
+            document.querySelectorAll('.select-produto-attr').forEach(select => {
+                if (select.value === 'nao_desejo') {
+                    select.options[select.selectedIndex].value = '';
+                }
+            });
 
             return true;
         }
