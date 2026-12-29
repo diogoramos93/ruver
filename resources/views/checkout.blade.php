@@ -157,13 +157,19 @@
                                     </select>
                                 </div>
 
-                                <div>
+                                <div class="relative cidade-autocomplete-wrapper">
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Cidade *</label>
-                                    <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][cidade]" required placeholder="Ex: Sombrio - SC" 
-                                           list="lista-cidades-ibge"
-                                           autocomplete="off"
-                                           class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
-                                           id="cidade_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cidade', $participanteCount === 1 ? $user->cidade : '') }}">
+                                    <div class="relative">
+                                        <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][cidade]" required 
+                                               placeholder="Digite para pesquisar..." 
+                                               autocomplete="off"
+                                               class="input-cidade-ibge w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black pr-9" 
+                                               id="cidade_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cidade', $participanteCount === 1 ? $user->cidade : '') }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                        </svg>
+                                    </div>
+                                    <div class="dropdown-cidades-ibge hidden absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-52 overflow-y-auto text-sm"></div>
                                 </div>
 
                                 <div>
@@ -460,7 +466,6 @@
             </div>
 
         </form>
-        <datalist id="lista-cidades-ibge"></datalist>
     </main>
 
     <footer class="bg-black text-gray-400 py-6 mt-12 border-t border-gray-900 text-xs mt-auto">
@@ -788,24 +793,23 @@
             if (inputHiddenValorTotal) inputHiddenValorTotal.value = totalComDesconto;
         }
 
-        async function carregarCidadesIBGE() {
-            const datalist = document.getElementById('lista-cidades-ibge');
-            if (!datalist) return;
+        let listaCidadesIBGE = [];
+        const normalizarTexto = (str) => str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+        async function carregarCidadesIBGE() {
             const cacheKey = 'ibge_municipios_v2';
-            let cidades = null;
 
             try {
                 const cached = localStorage.getItem(cacheKey);
-                if (cached) cidades = JSON.parse(cached);
+                if (cached) listaCidadesIBGE = JSON.parse(cached);
             } catch (e) {}
 
-            if (!cidades || !cidades.length) {
+            if (!listaCidadesIBGE || !listaCidadesIBGE.length) {
                 try {
                     const res = await fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome');
                     if (!res.ok) return;
                     const data = await res.json();
-                    cidades = data
+                    listaCidadesIBGE = data
                         .map(m => {
                             const uf = m.microrregiao?.mesorregiao?.UF?.sigla
                                 || m['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla;
@@ -813,20 +817,63 @@
                         })
                         .filter(Boolean);
                     try {
-                        localStorage.setItem(cacheKey, JSON.stringify(cidades));
+                        localStorage.setItem(cacheKey, JSON.stringify(listaCidadesIBGE));
                     } catch (e) {}
                 } catch (e) {
                     return;
                 }
             }
 
-            const fragment = document.createDocumentFragment();
-            cidades.forEach(cidade => {
-                const opt = document.createElement('option');
-                opt.value = cidade;
-                fragment.appendChild(opt);
+            inicializarDropdownCidades();
+        }
+
+        function inicializarDropdownCidades() {
+            document.querySelectorAll('.cidade-autocomplete-wrapper').forEach(wrapper => {
+                const input = wrapper.querySelector('.input-cidade-ibge');
+                const dropdown = wrapper.querySelector('.dropdown-cidades-ibge');
+                if (!input || !dropdown) return;
+
+                const renderOpcoes = (termo) => {
+                    const busca = normalizarTexto(termo.trim());
+                    const filtradas = (busca
+                        ? listaCidadesIBGE.filter(c => normalizarTexto(c).includes(busca))
+                        : listaCidadesIBGE
+                    ).slice(0, 40);
+
+                    dropdown.innerHTML = '';
+
+                    if (!filtradas.length) {
+                        dropdown.innerHTML = '<div class="px-3 py-2.5 text-xs text-gray-400">Nenhuma cidade encontrada</div>';
+                    } else {
+                        filtradas.forEach(cidade => {
+                            const item = document.createElement('div');
+                            item.textContent = cidade;
+                            item.className = 'px-3 py-2 cursor-pointer hover:bg-gray-100 text-gray-800 font-medium';
+                            item.addEventListener('mousedown', (e) => {
+                                e.preventDefault();
+                                input.value = cidade;
+                                dropdown.classList.add('hidden');
+                                input.dispatchEvent(new Event('change', { bubbles: true }));
+                            });
+                            dropdown.appendChild(item);
+                        });
+                    }
+                    dropdown.classList.remove('hidden');
+                };
+
+                input.addEventListener('focus', () => renderOpcoes(input.value));
+                input.addEventListener('input', () => renderOpcoes(input.value));
+
+                input.addEventListener('blur', () => {
+                    setTimeout(() => {
+                        dropdown.classList.add('hidden');
+                        // Se não for uma cidade exata da lista, limpa o campo para evitar erro
+                        if (listaCidadesIBGE.length > 0 && !listaCidadesIBGE.includes(input.value.trim())) {
+                            input.value = '';
+                        }
+                    }, 150);
+                });
             });
-            datalist.appendChild(fragment);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
