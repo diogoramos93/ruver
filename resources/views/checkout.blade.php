@@ -434,11 +434,9 @@
                         <input type="hidden" name="cupom_codigo" id="cupom_aplicado">
                         <input type="hidden" name="valor_total_pedido" value="0">
 
-                        @if(session('error') || $errors->any())
-                            <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-bold">
-                                Verifique os avisos no topo da página antes de tentar novamente.
-                            </div>
-                        @endif
+                        <div id="avisoErroBotao" class="{{ (session('error') || $errors->any()) ? '' : 'hidden' }} mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-bold">
+                            {{ (session('error') || $errors->any()) ? 'Verifique os avisos no topo da página antes de tentar novamente.' : 'Preencha ou selecione todos os campos obrigatórios antes de ir para o pagamento.' }}
+                        </div>
 
                         <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-2xl shadow-lg transition-all flex justify-center items-center">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 mr-2">
@@ -798,6 +796,19 @@
                 alertaErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         });
+
+        const formCheckout = document.getElementById('formCheckout');
+        const avisoErroBotao = document.getElementById('avisoErroBotao');
+
+        if (formCheckout && avisoErroBotao) {
+            formCheckout.addEventListener('invalid', () => {
+                avisoErroBotao.textContent = 'Preencha ou selecione todos os campos obrigatórios antes de ir para o pagamento.';
+                avisoErroBotao.classList.remove('hidden');
+            }, true);
+
+            formCheckout.addEventListener('input', () => avisoErroBotao.classList.add('hidden'));
+            formCheckout.addEventListener('change', () => avisoErroBotao.classList.add('hidden'));
+        }
 
         async function aplicarCupom() {
             const inputCodigo = document.getElementById('codigo_cupom').value.trim();
