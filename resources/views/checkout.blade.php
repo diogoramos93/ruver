@@ -792,7 +792,7 @@
             const datalist = document.getElementById('lista-cidades-ibge');
             if (!datalist) return;
 
-            const cacheKey = 'ibge_municipios_v1';
+            const cacheKey = 'ibge_municipios_v2';
             let cidades = null;
 
             try {
@@ -800,12 +800,18 @@
                 if (cached) cidades = JSON.parse(cached);
             } catch (e) {}
 
-            if (!cidades) {
+            if (!cidades || !cidades.length) {
                 try {
                     const res = await fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome');
                     if (!res.ok) return;
                     const data = await res.json();
-                    cidades = data.map(m => `${m.nome} - ${m.microrregiao.mesorregiao.UF.sigla}`);
+                    cidades = data
+                        .map(m => {
+                            const uf = m.microrregiao?.mesorregiao?.UF?.sigla
+                                || m['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla;
+                            return uf ? `${m.nome} - ${uf}` : m.nome;
+                        })
+                        .filter(Boolean);
                     try {
                         localStorage.setItem(cacheKey, JSON.stringify(cidades));
                     } catch (e) {}
