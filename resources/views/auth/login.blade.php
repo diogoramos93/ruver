@@ -3,9 +3,38 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
-    <link rel="shortcut icon" href="{{ asset('images/favicon.png') }}">
-    <title>Login - {{ config('app.name', 'IngressosApp') }}</title>
+    @php
+        $organizer = request()->get('currentOrganizer');
+        $hasBrandLogo = $organizer
+            && !empty($organizer->logo)
+            && \Illuminate\Support\Facades\Storage::disk('public')->exists($organizer->logo);
+        $hasBrandIcon = $organizer
+            && !empty($organizer->icone)
+            && \Illuminate\Support\Facades\Storage::disk('public')->exists($organizer->icone);
+        $brandVersion = $organizer?->updated_at?->timestamp ?? 2;
+
+        $brandLogo = $hasBrandLogo
+            ? asset('storage/' . $organizer->logo) . '?v=' . $brandVersion
+            : asset('images/1-Ruver Logo.svg');
+        $brandColor = ($organizer && !empty($organizer->cor_marca))
+            ? $organizer->cor_marca
+            : '#000000';
+        $brandIcon = $hasBrandIcon
+            ? asset('storage/' . $organizer->icone) . '?v=' . $brandVersion
+            : asset('images/favicon.png');
+        $brandIconExt = strtolower(pathinfo($hasBrandIcon ? $organizer->icone : 'favicon.png', PATHINFO_EXTENSION));
+        $brandIconType = match ($brandIconExt) {
+            'svg' => 'image/svg+xml',
+            'ico' => 'image/x-icon',
+            'webp' => 'image/webp',
+            'jpg', 'jpeg' => 'image/jpeg',
+            default => 'image/png',
+        };
+        $brandName = ($organizer && !empty($organizer->nome)) ? $organizer->nome : config('app.name', 'Ruver');
+    @endphp
+    <link rel="icon" type="{{ $brandIconType }}" href="{{ $brandIcon }}">
+    <link rel="shortcut icon" href="{{ $brandIcon }}">
+    <title>Login - {{ $brandName }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-gray-50 text-gray-900 font-sans antialiased min-h-screen flex flex-col bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
@@ -14,17 +43,30 @@
         <!-- Card de Login -->
         <div class="bg-white rounded-3xl shadow-xl border border-gray-100 w-full max-w-md p-8 sm:p-10 relative overflow-hidden">
             
-            <!-- Detalhe de cor no topo do card -->
-            <div class="absolute top-0 left-0 w-full h-2 bg-black"></div>
+            @if($hasBrandLogo)
+                <!-- Cabeçalho colorido para garantir contraste da logo White-Label -->
+                <div class="-mx-8 sm:-mx-10 -mt-8 sm:-mt-10 mb-7 px-8 py-6 text-center" style="background-color: {{ $brandColor }};">
+                    <a href="{{ route('home') }}" class="inline-block">
+                        <img src="{{ $brandLogo }}" alt="{{ $brandName }}" class="h-10 max-h-12 w-auto mx-auto object-contain transition-transform hover:scale-105">
+                    </a>
+                </div>
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-extrabold text-gray-900">Acesse sua conta</h2>
+                    <p class="text-sm text-gray-500 mt-1">Bem-vindo de volta! Sinta a emoção do esporte.</p>
+                </div>
+            @else
+                <!-- Detalhe de cor no topo do card -->
+                <div class="absolute top-0 left-0 w-full h-2" style="background-color: {{ $brandColor }};"></div>
 
-            <!-- Header -->
-            <div class="text-center mb-8 mt-2">
-                <a href="{{ route('home') }}" class="inline-block mb-5">
-                    <img src="{{ asset('images/1-Ruver Logo.svg') }}" alt="Ruver" class="h-10 w-auto mx-auto transition-transform hover:scale-105">
-                </a>
-                <h2 class="text-2xl font-extrabold text-gray-900">Acesse sua conta</h2>
-                <p class="text-sm text-gray-500 mt-1">Bem-vindo de volta! Sinta a emoção do esporte.</p>
-            </div>
+                <!-- Header -->
+                <div class="text-center mb-8 mt-2">
+                    <a href="{{ route('home') }}" class="inline-block mb-5">
+                        <img src="{{ $brandLogo }}" alt="{{ $brandName }}" class="h-10 w-auto mx-auto transition-transform hover:scale-105">
+                    </a>
+                    <h2 class="text-2xl font-extrabold text-gray-900">Acesse sua conta</h2>
+                    <p class="text-sm text-gray-500 mt-1">Bem-vindo de volta! Sinta a emoção do esporte.</p>
+                </div>
+            @endif
 
             <!-- Session Status -->
             @if (session('status'))
@@ -213,7 +255,7 @@
         
         <!-- Rodapé simples na tela de login -->
         <div class="mt-8 w-full text-center text-xs text-gray-400 font-medium">
-            &copy; {{ date('Y') }} {{ config('app.name', 'IngressosApp') }}. Todos os direitos reservados.
+            &copy; {{ date('Y') }} {{ $brandName }}. Todos os direitos reservados.
         </div>
     </div>
 
