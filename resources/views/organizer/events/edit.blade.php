@@ -57,16 +57,25 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block font-medium text-sm text-gray-700">Endereço</label>
+                    <label class="block font-medium text-sm text-gray-700 mb-1">Endereço</label>
                     <input type="text" name="endereco" value="{{ old('endereco', $event->endereco) }}" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-black focus:border-black">
                 </div>
-                <div>
-                    <label class="block font-medium text-sm text-gray-700">Cidade</label>
-                    <input type="text" name="cidade" value="{{ old('cidade', $event->cidade) }}" required class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-black focus:border-black">
+                <div class="relative cidade-autocomplete-wrapper">
+                    <label class="block font-medium text-sm text-gray-700 mb-1">Cidade</label>
+                    <div class="relative">
+                        <input type="text" name="cidade" id="evento_cidade" value="{{ old('cidade', $event->cidade) }}" required 
+                               placeholder="Digite para pesquisar..." 
+                               autocomplete="off"
+                               class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-black focus:border-black pr-9">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                        </svg>
+                    </div>
+                    <div id="dropdown_cidades_evento" class="hidden absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-52 overflow-y-auto text-sm"></div>
                 </div>
                 <div>
-                    <label class="block font-medium text-sm text-gray-700">Estado (UF)</label>
-                    <input type="text" name="estado" value="{{ old('estado', $event->estado) }}" required maxlength="2" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-black focus:border-black">
+                    <label class="block font-medium text-sm text-gray-700 mb-1">Estado (UF)</label>
+                    <input type="text" name="estado" id="evento_estado" value="{{ old('estado', $event->estado) }}" required maxlength="2" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-black focus:border-black uppercase">
                 </div>
             </div>
 
@@ -237,5 +246,7 @@
             });
         });
     </script>
+
+    @include('organizer.partials.cidade-ibge-script')
 
 @endsection
