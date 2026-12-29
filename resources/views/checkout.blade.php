@@ -159,7 +159,9 @@
 
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Cidade *</label>
-                                    <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][cidade]" required placeholder="Ex: Sombrio" 
+                                    <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][cidade]" required placeholder="Ex: Sombrio - SC" 
+                                           list="lista-cidades-ibge"
+                                           autocomplete="off"
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
                                            id="cidade_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cidade', $participanteCount === 1 ? $user->cidade : '') }}">
                                 </div>
@@ -458,6 +460,7 @@
             </div>
 
         </form>
+        <datalist id="lista-cidades-ibge"></datalist>
     </main>
 
     <footer class="bg-black text-gray-400 py-6 mt-12 border-t border-gray-900 text-xs mt-auto">
@@ -785,8 +788,44 @@
             if (inputHiddenValorTotal) inputHiddenValorTotal.value = totalComDesconto;
         }
 
+        async function carregarCidadesIBGE() {
+            const datalist = document.getElementById('lista-cidades-ibge');
+            if (!datalist) return;
+
+            const cacheKey = 'ibge_municipios_v1';
+            let cidades = null;
+
+            try {
+                const cached = localStorage.getItem(cacheKey);
+                if (cached) cidades = JSON.parse(cached);
+            } catch (e) {}
+
+            if (!cidades) {
+                try {
+                    const res = await fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome');
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    cidades = data.map(m => `${m.nome} - ${m.microrregiao.mesorregiao.UF.sigla}`);
+                    try {
+                        localStorage.setItem(cacheKey, JSON.stringify(cidades));
+                    } catch (e) {}
+                } catch (e) {
+                    return;
+                }
+            }
+
+            const fragment = document.createDocumentFragment();
+            cidades.forEach(cidade => {
+                const opt = document.createElement('option');
+                opt.value = cidade;
+                fragment.appendChild(opt);
+            });
+            datalist.appendChild(fragment);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             recalcularTotalCheckout();
+            carregarCidadesIBGE();
             const metodoMarcado = document.querySelector('input[name="forma_pagamento"]:checked');
             if (metodoMarcado) {
                 selecionarFormaPagamento(metodoMarcado);
