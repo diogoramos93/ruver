@@ -26,6 +26,17 @@
                 </div>
             @endif
 
+            @if($errors->any())
+                <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium shadow-sm">
+                    <p class="font-bold mb-1">Não foi possível salvar as alterações:</p>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block font-medium text-sm text-gray-700">Título do Evento</label>
@@ -103,7 +114,8 @@
                         </div>
                     @endif
                     <label class="block font-medium text-sm text-gray-700 mb-1">Alterar Banner (Opcional)</label>
-                    <input type="file" name="banner" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 transition">
+                    <input type="file" name="banner" accept="image/jpeg,image/png,image/jpg" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 transition">
+                    <p class="text-xs text-gray-400 mt-1">Formatos aceitos: JPG, JPEG ou PNG (máx. 2 MB).</p>
                 <!-- 👇 NOVO: Checkbox de Destaque na Edição 👇 -->
                     <div class="mt-3 bg-gray-50 p-3 rounded-lg border border-gray-200">
                         <label class="flex items-center cursor-pointer">
@@ -121,7 +133,8 @@
                         </div>
                     @endif
                     <label class="block font-medium text-sm text-gray-700 mb-1">Alterar Imagem do Card / Flyer (Opcional)</label>
-                    <input type="file" name="imagem_card" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 transition">
+                    <input type="file" name="imagem_card" accept="image/jpeg,image/png,image/jpg" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 transition">
+                    <p class="text-xs text-gray-400 mt-1">Formatos aceitos: JPG, JPEG ou PNG (máx. 2 MB).</p>
                 </div>
             </div>
            

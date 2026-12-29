@@ -51,9 +51,18 @@
             <p class="text-gray-500 mt-1">{{ $event->titulo }}</p>
         </div>
 
-        @if(session('error'))
-            <div class="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 rounded-2xl text-sm font-bold">
-                {{ session('error') }}
+        @if(session('error') || $errors->any())
+            <div id="alertaErroCheckout" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-sm font-bold space-y-1">
+                @if(session('error'))
+                    <p>{{ session('error') }}</p>
+                @endif
+                @if($errors->any())
+                    <ul class="list-disc list-inside font-semibold space-y-0.5">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         @endif
 
@@ -103,21 +112,21 @@
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Nome Completo *</label>
                                     <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][nome]" required 
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
-                                           id="nome_{{ $participanteCount }}" value="{{ $participanteCount === 1 ? $user->name : '' }}">
+                                           id="nome_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.nome', $participanteCount === 1 ? $user->name : '') }}">
                                 </div>
 
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">CPF (Residente no Brasil)</label>
                                     <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][cpf]" placeholder="000.000.000-00" 
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
-                                           id="cpf_{{ $participanteCount }}" value="{{ $participanteCount === 1 ? $user->cpf : '' }}">
+                                           id="cpf_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cpf', $participanteCount === 1 ? $user->cpf : '') }}">
                                 </div>
 
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Passaporte (Estrangeiro)</label>
                                     <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][passaporte]" placeholder="Nº Passaporte" 
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
-                                           id="passaporte_{{ $participanteCount }}" value="{{ $participanteCount === 1 ? $user->passaporte : '' }}">
+                                           id="passaporte_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.passaporte', $participanteCount === 1 ? $user->passaporte : '') }}">
                                 </div>
 
                                 <div>
@@ -125,7 +134,7 @@
                                     <input type="date" name="participantes[{{ $ticket->id }}][{{ $i }}][data_nascimento]" required 
                                            class="input-nascimento w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
                                            id="nascimento_{{ $participanteCount }}" 
-                                           value="{{ $participanteCount === 1 ? $user->data_nascimento?->format('Y-m-d') : '' }}"
+                                           value="{{ old('participantes.' . $ticket->id . '.' . $i . '.data_nascimento', $participanteCount === 1 ? $user->data_nascimento?->format('Y-m-d') : '') }}"
                                            data-idade-minima="{{ $ticket->idade_minima ?? 0 }}"
                                            data-nome-ingresso="{{ $ticket->nome }}"
                                            data-preco="{{ $ticket->preco }}"
@@ -134,14 +143,17 @@
                                            onchange="recalcularTotalCheckout()">
                                 </div>
 
+                                @php
+                                    $sexoSelecionado = old('participantes.' . $ticket->id . '.' . $i . '.sexo', $participanteCount === 1 ? $user->sexo : '');
+                                @endphp
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Sexo *</label>
                                     <select name="participantes[{{ $ticket->id }}][{{ $i }}][sexo]" required 
                                             class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
                                             id="sexo_{{ $participanteCount }}">
-                                        <option value="" disabled {{ $participanteCount === 1 && !$user->sexo ? 'selected' : '' }}>Selecione...</option>
-                                        <option value="Masculino" {{ $participanteCount === 1 && $user->sexo === 'Masculino' ? 'selected' : '' }}>Masculino</option>
-                                        <option value="Feminino" {{ $participanteCount === 1 && $user->sexo === 'Feminino' ? 'selected' : '' }}>Feminino</option>
+                                        <option value="" disabled {{ !$sexoSelecionado ? 'selected' : '' }}>Selecione...</option>
+                                        <option value="Masculino" {{ $sexoSelecionado === 'Masculino' ? 'selected' : '' }}>Masculino</option>
+                                        <option value="Feminino" {{ $sexoSelecionado === 'Feminino' ? 'selected' : '' }}>Feminino</option>
                                     </select>
                                 </div>
 
@@ -149,12 +161,13 @@
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Cidade *</label>
                                     <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][cidade]" required placeholder="Ex: Sombrio" 
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
-                                           id="cidade_{{ $participanteCount }}" value="{{ $participanteCount === 1 ? $user->cidade : '' }}">
+                                           id="cidade_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cidade', $participanteCount === 1 ? $user->cidade : '') }}">
                                 </div>
 
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Equipe / Assessoria <span class="text-gray-400 font-normal">(Opcional)</span></label>
                                     <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][equipe]" placeholder="Nome da equipe" 
+                                           value="{{ old('participantes.' . $ticket->id . '.' . $i . '.equipe') }}"
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black">
                                 </div>
 
@@ -198,8 +211,10 @@
                                                         @endif
                                                         
                                                         <select name="participantes[{{ $ticket->id }}][{{ $i }}][produtos][{{ $produto->id }}]" onchange="recalcularTotalCheckout()" class="select-produto-attr w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black text-sm bg-white font-semibold text-gray-700" data-taxa-organizador="{{ $ticket->taxa_organizador ?? 'repassar' }}">
-                                                            
-                                                            <option value="" data-preco="0" selected>Não desejo este item</option>
+                                                            @php
+                                                                $produtoOld = (string) old('participantes.' . $ticket->id . '.' . $i . '.produtos.' . $produto->id, '');
+                                                            @endphp
+                                                            <option value="" data-preco="0" {{ $produtoOld === '' ? 'selected' : '' }}>Não desejo este item</option>
                                                             
                                                             @foreach($produto->attributes as $attr)
                                                                 @php
@@ -207,7 +222,7 @@
                                                                     $esgotado = !is_null($attr->estoque) && $attr->estoque <= 0;
                                                                 @endphp
                                                                 
-                                                                <option value="{{ $attr->id }}" data-preco="{{ $precoTotalAttr }}" {{ $esgotado ? 'disabled' : '' }}>
+                                                                <option value="{{ $attr->id }}" data-preco="{{ $precoTotalAttr }}" {{ $produtoOld === (string) $attr->id ? 'selected' : '' }} {{ $esgotado ? 'disabled' : '' }}>
                                                                     {{ $attr->nome }} 
                                                                     @if($precoTotalAttr > 0) (+ R$ {{ number_format($precoTotalAttr, 2, ',', '.') }}) @endif
                                                                     @if($esgotado) (ESGOTADO) @endif
@@ -314,7 +329,13 @@
                         $temCartao = $event->aceita_cartao;
                         $temBoleto = $event->aceita_boleto && (!$event->data_limite_boleto || now()->startOfDay()->lte($event->data_limite_boleto));
                         
-                        $primeiroMetodo = $temPix ? 'PIX' : ($temCartao ? 'CREDIT_CARD' : ($temBoleto ? 'BOLETO' : null));
+                        $primeiroMetodoPadrao = $temPix ? 'PIX' : ($temCartao ? 'CREDIT_CARD' : ($temBoleto ? 'BOLETO' : null));
+                        $metodoOld = old('forma_pagamento');
+                        $primeiroMetodo = (
+                            ($metodoOld === 'PIX' && $temPix) ||
+                            ($metodoOld === 'CREDIT_CARD' && $temCartao) ||
+                            ($metodoOld === 'BOLETO' && $temBoleto)
+                        ) ? $metodoOld : $primeiroMetodoPadrao;
                     @endphp
 
                     @if($temPix || $temCartao || $temBoleto)
@@ -406,6 +427,12 @@
 
                         <input type="hidden" name="cupom_codigo" id="cupom_aplicado">
                         <input type="hidden" name="valor_total_pedido" value="0">
+
+                        @if(session('error') || $errors->any())
+                            <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-bold">
+                                Verifique os avisos no topo da página antes de tentar novamente.
+                            </div>
+                        @endif
 
                         <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-2xl shadow-lg transition-all flex justify-center items-center">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 mr-2">
@@ -546,6 +573,22 @@
         }
 
         function validarIdades(e) {
+            const cpfInputs = document.querySelectorAll('input[id^="cpf_"]');
+            for (let cpfInput of cpfInputs) {
+                const idx = cpfInput.id.replace('cpf_', '');
+                const passaporteInput = document.getElementById(`passaporte_${idx}`);
+                const cpfPreenchido = cpfInput.value.trim() !== '';
+                const passaportePreenchido = passaporteInput && passaporteInput.value.trim() !== '';
+
+                if (!cpfPreenchido && !passaportePreenchido) {
+                    e.preventDefault();
+                    alert(`Atenção: O Participante ${idx} precisa ter obrigatoriamente um CPF ou um Passaporte preenchido.`);
+                    cpfInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    cpfInput.focus();
+                    return false;
+                }
+            }
+
             const dateInputs = document.querySelectorAll('.input-nascimento');
             
             for(let input of dateInputs) {
@@ -569,6 +612,46 @@
                         input.focus();
                         return false;
                     }
+                }
+            }
+
+            const formaSelecionada = document.querySelector('input[name="forma_pagamento"]:checked');
+            if (formaSelecionada && formaSelecionada.value === 'CREDIT_CARD') {
+                const nomeCartao = document.querySelector('input[name="cartao_nome"]');
+                const numCartao = document.querySelector('input[name="cartao_numero"]');
+                const mesCartao = document.querySelector('input[name="cartao_mes"]');
+                const anoCartao = document.querySelector('input[name="cartao_ano"]');
+                const cvvCartao = document.querySelector('input[name="cartao_cvv"]');
+
+                if (!nomeCartao.value.trim()) {
+                    e.preventDefault();
+                    alert('Informe o nome impresso no cartão.');
+                    nomeCartao.focus();
+                    return false;
+                }
+                if (numCartao.value.replace(/\D/g, '').length < 13) {
+                    e.preventDefault();
+                    alert('Informe um número de cartão válido.');
+                    numCartao.focus();
+                    return false;
+                }
+                if (!/^\d{2}$/.test(mesCartao.value.trim())) {
+                    e.preventDefault();
+                    alert('O mês de validade do cartão deve ter 2 dígitos (ex: 09).');
+                    mesCartao.focus();
+                    return false;
+                }
+                if (!/^\d{4}$/.test(anoCartao.value.trim())) {
+                    e.preventDefault();
+                    alert('O ano de validade do cartão deve ter 4 dígitos (ex: 2028).');
+                    anoCartao.focus();
+                    return false;
+                }
+                if (!/^\d{3,4}$/.test(cvvCartao.value.trim())) {
+                    e.preventDefault();
+                    alert('O código de segurança (CVV) deve ter 3 ou 4 dígitos.');
+                    cvvCartao.focus();
+                    return false;
                 }
             }
 
@@ -693,6 +776,14 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             recalcularTotalCheckout();
+            const metodoMarcado = document.querySelector('input[name="forma_pagamento"]:checked');
+            if (metodoMarcado) {
+                selecionarFormaPagamento(metodoMarcado);
+            }
+            const alertaErro = document.getElementById('alertaErroCheckout');
+            if (alertaErro) {
+                alertaErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         });
 
         async function aplicarCupom() {
