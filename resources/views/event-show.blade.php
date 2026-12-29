@@ -44,8 +44,6 @@
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>[x-cloak] { display: none !important; } @media (max-width: 1023px) { .ruver-desktop-modal { display: none !important; } }</style>
-    <!-- CSS do Leaflet (Para o Mapa) -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body x-data="{ showMobileModal: false }" 
       :class="showMobileModal ? 'overflow-hidden' : ''"
@@ -412,9 +410,24 @@
                 @endif
 
                 <!-- MAPA -->
+                @php
+                    $queryMapa = trim(implode(', ', array_filter([
+                        $event->endereco,
+                        $event->cidade,
+                        $event->estado,
+                        $event->cep,
+                        'Brasil'
+                    ])));
+                @endphp
                 <div class="mt-10 pt-8 border-t border-gray-200">
                     <h3 class="text-2xl font-bold text-gray-900 mb-6 text-center">LOCALIZAÇÃO</h3>
-                    <div id="map" class="w-full h-80 rounded-3xl shadow-sm border border-gray-200 relative z-0"></div>
+                    <iframe
+                        class="w-full h-80 rounded-3xl shadow-sm border border-gray-200"
+                        loading="lazy"
+                        allowfullscreen
+                        referrerpolicy="no-referrer-when-downgrade"
+                        src="https://maps.google.com/maps?q={{ urlencode($queryMapa) }}&t=&z=16&ie=UTF8&iwloc=&output=embed">
+                    </iframe>
                 </div>
 
             </div> <!-- FECHA COLUNA ESQUERDA -->
@@ -744,40 +757,6 @@
                 }
             }
         }
-    </script>
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const fullAddress = "{{ $event->endereco }}, {{ $event->cidade }}, {{ $event->estado }}, Brasil";
-            const fallbackAddress = "{{ $event->cidade }}, {{ $event->estado }}, Brasil";
-            
-            const map = L.map('map').setView([-14.2350, -51.9253], 4);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
-
-            function setLocation(lat, lon, popupText, zoom) {
-                map.setView([lat, lon], zoom);
-                L.marker([lat, lon]).addTo(map).bindPopup(popupText).openPopup();
-            }
-
-            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullAddress)}&limit=1`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data && data.length > 0) {
-                        setLocation(data[0].lat, data[0].lon, `<b>{{ $event->titulo }}</b><br>{{ $event->endereco }}`, 16);
-                    } else {
-                        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fallbackAddress)}&limit=1`)
-                            .then(res => res.json())
-                            .then(cityData => {
-                                if (cityData && cityData.length > 0) {
-                                    setLocation(cityData[0].lat, cityData[0].lon, `<b>{{ $event->cidade }} - {{ $event->estado }}</b>`, 13);
-                                }
-                            });
-                    }
-                }).catch(error => console.log('Erro ao buscar localização:', error));
-        });
     </script>
 
 </body>
