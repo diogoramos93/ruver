@@ -46,6 +46,7 @@ class EventController extends Controller
             'regulamentos' => 'required|string',
             'banner' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'imagem_card' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'imagem_instagram' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'documentos.*' => 'nullable|mimes:pdf|max:5120',
             'aceita_pix' => 'nullable|boolean',
             'aceita_cartao' => 'nullable|boolean',
@@ -74,6 +75,11 @@ class EventController extends Controller
             $cardPath = $request->file('imagem_card')->store('cards', 'public');
         }
 
+        $instagramPath = null;
+        if ($request->hasFile('imagem_instagram')) {
+            $instagramPath = $request->file('imagem_instagram')->store('instagram', 'public');
+        }
+
         $documentosPaths = [];
         if ($request->hasFile('documentos')) {
             foreach ($request->file('documentos') as $doc) {
@@ -100,6 +106,7 @@ class EventController extends Controller
             'documentos' => $documentosPaths,
             'banner' => $bannerPath,
             'imagem_card' => $cardPath,
+            'imagem_instagram' => $instagramPath,
             'aceita_pix' => $request->boolean('aceita_pix'),
             'aceita_cartao' => $request->boolean('aceita_cartao'),
             'aceita_boleto' => $request->boolean('aceita_boleto'),
@@ -143,6 +150,7 @@ class EventController extends Controller
             'regulamentos' => 'required|string',
             'banner' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'imagem_card' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'imagem_instagram' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'documentos.*' => 'nullable|mimes:pdf|max:5120',
             'aceita_pix' => 'nullable|boolean',
             'aceita_cartao' => 'nullable|boolean',
@@ -162,6 +170,13 @@ class EventController extends Controller
                 Storage::disk('public')->delete($event->imagem_card);
             }
             $event->imagem_card = $request->file('imagem_card')->store('cards', 'public');
+        }
+
+        if ($request->hasFile('imagem_instagram')) {
+            if ($event->imagem_instagram) {
+                Storage::disk('public')->delete($event->imagem_instagram);
+            }
+            $event->imagem_instagram = $request->file('imagem_instagram')->store('instagram', 'public');
         }
 
         $documentosSalvos = is_string($event->documentos) ? json_decode($event->documentos, true) : ($event->documentos ?? []);
@@ -206,6 +221,7 @@ class EventController extends Controller
             'regulamentos' => $request->regulamentos,
             'banner' => $event->banner, 
             'imagem_card' => $event->imagem_card,
+            'imagem_instagram' => $event->imagem_instagram,
             'documentos' => $event->documentos,
             'aceita_pix' => $request->boolean('aceita_pix'),
             'aceita_cartao' => $request->boolean('aceita_cartao'),

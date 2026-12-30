@@ -110,7 +110,7 @@
             </div>
 
             <!-- Imagens e Banners -->        
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-gray-200 pt-6 mt-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 border-t border-gray-200 pt-6 mt-6">
                 <div>
                     <label class="block font-medium text-sm text-gray-700 mb-1">Banner do Evento <span class="text-gray-400 font-normal">(Opcional)</span></label>
                     <input type="file" name="banner" accept="image/jpeg,image/png" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 transition">
@@ -129,6 +129,12 @@
                 <div>
                     <label class="block font-medium text-sm text-gray-700 mb-1">Imagem do Card / Flyer <span class="text-gray-400 font-normal">(Opcional)</span></label>
                     <input type="file" name="imagem_card" accept="image/jpeg,image/png" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 transition">
+                </div>
+
+                <div>
+                    <label class="block font-medium text-sm text-gray-700 mb-1">Arte Stories Instagram <span class="text-gray-400 font-normal">(Opcional)</span></label>
+                    <input type="file" name="imagem_instagram" accept="image/jpeg,image/png,image/jpg" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 transition">
+                    <p class="text-xs text-gray-400 mt-1">1080×1920 (9:16) · JPG/PNG (máx. 2 MB). Disponível para download no ingresso pago.</p>
                 </div>
             </div>
 

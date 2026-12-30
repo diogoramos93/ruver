@@ -27,6 +27,7 @@ class Event extends Model
         'documentos',
         'banner',
         'imagem_card',
+        'imagem_instagram',
         'aceita_pix',
         'aceita_cartao',
         'aceita_boleto',

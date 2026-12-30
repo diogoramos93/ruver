@@ -183,7 +183,7 @@
                                 <p class="text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wide">Participantes do Pedido:</p>
                                 <div class="space-y-1.5">
                                     @foreach($order->participants as $index => $participant)
-                                        <div class="bg-gray-50/80 p-2 rounded-lg border border-gray-100 text-[11px] flex justify-between items-center">
+                                        <div class="bg-gray-50/80 p-2 rounded-lg border border-gray-100 text-[11px] flex flex-wrap justify-between items-center gap-2">
                                             <div class="truncate pr-2">
                                                 <span class="font-bold text-gray-900">{{ $index + 1 }}. {{ $participant->nome }}</span>
                                                 <span class="text-gray-500 hidden sm:inline"> | {{ $participant->sexo }}, Nasc: {{ $participant->data_nascimento->format('d/m/Y') }}{{ $participant->equipe ? ', Equipe: ' . $participant->equipe : '' }}</span>
@@ -194,11 +194,28 @@
                                                 @php
                                                     $linkIngresso = URL::signedRoute('ticket.show', $participant->id);
                                                     $mensagemZap = urlencode("Olá, {$participant->nome}! Aqui está o seu ingresso para o evento {$order->ticket->event->titulo}. Acesse o link para ver seu QR Code: {$linkIngresso}");
+                                                    $arteInstagram = $order->ticket->event->imagem_instagram ?? null;
+                                                    $temArteInstagram = !empty($arteInstagram) && \Illuminate\Support\Facades\Storage::disk('public')->exists($arteInstagram);
+                                                    $extensaoArte = $temArteInstagram ? pathinfo($arteInstagram, PATHINFO_EXTENSION) : 'png';
                                                 @endphp
                                                 
-                                                <a href="https://api.whatsapp.com/send?text={{ $mensagemZap }}" target="_blank" class="text-green-600 hover:text-green-700 font-bold flex items-center shrink-0 bg-green-50 px-2 py-1 rounded border border-green-100">
-                                                    📲 Enviar Zap
-                                                </a>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    @if($temArteInstagram)
+                                                        <button type="button"
+                                                                onclick="baixarArteStories(this)"
+                                                                data-imagem="{{ asset('storage/' . $arteInstagram) }}"
+                                                                data-nome="{{ $participant->nome }}"
+                                                                data-equipe="{{ $participant->equipe ?? '' }}"
+                                                                data-arquivo="{{ \Illuminate\Support\Str::slug($order->ticket->event->titulo . '-' . $participant->nome) }}-stories.png"
+                                                                class="text-gray-700 hover:text-black font-bold flex items-center shrink-0 bg-white hover:bg-gray-100 px-2 py-1 rounded border border-gray-200 transition cursor-pointer"
+                                                                title="Baixar arte personalizada para postar no Instagram Stories">
+                                                            📥 Stories
+                                                        </button>
+                                                    @endif
+                                                    <a href="https://api.whatsapp.com/send?text={{ $mensagemZap }}" target="_blank" class="text-green-600 hover:text-green-700 font-bold flex items-center shrink-0 bg-green-50 px-2 py-1 rounded border border-green-100">
+                                                        📲 Enviar Zap
+                                                    </a>
+                                                </div>
                                             @else
                                                 <span class="text-gray-400 font-bold flex items-center shrink-0 bg-gray-100 px-2 py-1 rounded">
                                                     ⏳ Aguardando
@@ -289,6 +306,129 @@
                 <p>&copy; {{ date('Y') }} Ruver. Todos os direitos reservados.</p>
             </div>
         </footer>
+
+        <script>
+            function ajustarFonteCanvas(ctx, texto, maxWidth, fontSizeInicial, fontSizeMinimo, peso) {
+                let fontSize = fontSizeInicial;
+                ctx.font = `${peso} ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+                while (fontSize > fontSizeMinimo && ctx.measureText(texto).width > maxWidth) {
+                    fontSize -= 2;
+                    ctx.font = `${peso} ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+                }
+                return fontSize;
+            }
+
+            function baixarArteStories(btn) {
+                const urlImagem = btn.dataset.imagem;
+                const nome = (btn.dataset.nome || '').trim().toUpperCase();
+                const equipe = (btn.dataset.equipe || '').trim().toUpperCase();
+                const nomeArquivo = btn.dataset.arquivo || 'inscricao-stories.png';
+                const textoOriginal = btn.innerHTML;
+
+                if (!urlImagem) return;
+
+                btn.disabled = true;
+                btn.innerHTML = '⏳ Gerando...';
+
+                const fallbackDownloadOriginal = () => {
+                    const a = document.createElement('a');
+                    a.href = urlImagem;
+                    a.download = nomeArquivo;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    btn.disabled = false;
+                    btn.innerHTML = textoOriginal;
+                };
+
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+
+                img.onload = () => {
+                    try {
+                        const largura = 1080;
+                        const altura = 1920;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = largura;
+                        canvas.height = altura;
+                        const ctx = canvas.getContext('2d');
+
+                        // Ajusta a imagem no padrão 1080x1920 (cover) sem distorcer
+                        const ratioImg = img.width / img.height;
+                        const ratioCanvas = largura / altura;
+                        let drawW, drawH, drawX, drawY;
+
+                        if (ratioImg > ratioCanvas) {
+                            drawH = altura;
+                            drawW = img.width * (altura / img.height);
+                            drawX = (largura - drawW) / 2;
+                            drawY = 0;
+                        } else {
+                            drawW = largura;
+                            drawH = img.height * (largura / img.width);
+                            drawX = 0;
+                            drawY = (altura - drawH) / 2;
+                        }
+
+                        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+                        // Texto alinhado à esquerda conforme gabarito 1080x1920
+                        ctx.textAlign = 'left';
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+                        ctx.shadowBlur = 12;
+                        ctx.shadowOffsetX = 0;
+                        ctx.shadowOffsetY = 3;
+
+                        const xTexto = 192;
+                        const maxLarguraTexto = 808; // 1080 - 192 - 80px de margem direita
+
+                        if (nome) {
+                            ctx.textBaseline = 'top';
+                            ctx.fillStyle = '#FFFFFF';
+                            ajustarFonteCanvas(ctx, nome, maxLarguraTexto, 58, 26, '800');
+                            ctx.fillText(nome, xTexto, 1348);
+                        }
+
+                        if (equipe) {
+                            ctx.textBaseline = 'bottom';
+                            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                            ajustarFonteCanvas(ctx, equipe, maxLarguraTexto, 34, 22, '600');
+                            ctx.fillText(equipe, xTexto, 1527); // 1920 - 393
+                        }
+
+                        const dispararDownload = (href) => {
+                            const a = document.createElement('a');
+                            a.href = href;
+                            a.download = nomeArquivo;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            btn.disabled = false;
+                            btn.innerHTML = textoOriginal;
+                        };
+
+                        if (canvas.toBlob) {
+                            canvas.toBlob((blob) => {
+                                if (!blob) {
+                                    fallbackDownloadOriginal();
+                                    return;
+                                }
+                                const blobUrl = URL.createObjectURL(blob);
+                                dispararDownload(blobUrl);
+                                setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+                            }, 'image/png', 1.0);
+                        } else {
+                            dispararDownload(canvas.toDataURL('image/png'));
+                        }
+                    } catch (e) {
+                        fallbackDownloadOriginal();
+                    }
+                };
+
+                img.onerror = fallbackDownloadOriginal;
+                img.src = urlImagem;
+            }
+        </script>
 
     </body>
 </html>

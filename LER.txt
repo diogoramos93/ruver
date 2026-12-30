@@ -57,7 +57,7 @@ RESUMO DO SEU DIA A DIA
 
 2. Suba para o GitHub (no terminal do VS Code):
 git add .
-git commit -m "Correcao do White-Label"
+git commit -m "Tela de login ao comprar ingresso nao aparece mais agora o cadastro se faz dirto no checkout"
 git push origin main
 Verificação: o terminal exibe main -> main sem erro.
 
