@@ -228,7 +228,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [\App\Http\Controllers\ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::post('/checkout/cupom/validar', [CheckoutController::class, 'validarCupom'])->name('checkout.cupom.validar');
     Route::get('/meus-favoritos', [FavoritosController::class, 'index'])->name('my.favorites');
     Route::post('/favoritar/{event}', [FavoritosController::class, 'toggle'])->name('favoritos.toggle');
     Route::get('/favoritar/{event}/adicionar', function (\App\Models\Event $event) {
@@ -239,12 +238,15 @@ Route::middleware(['auth'])->group(function () {
     })->name('favoritos.add');
 });
 
-// Rotas de Compra & Portaria
+// Checkout público (permite comprar sem login prévio e cria/vincula a conta do cliente)
+Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:30,1')->name('checkout.store');
+Route::post('/checkout/cupom/validar', [CheckoutController::class, 'validarCupom'])->middleware('throttle:30,1')->name('checkout.cupom.validar');
+
+// Rotas de Pagamento, Ingressos & Portaria
 
 Route::middleware(['auth'])->group(function () {
 
-    Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
-    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::get('/pedido/{order}/pagamento', [CheckoutController::class, 'paymentScreen'])->name('order.payment');
     Route::get('/pedido/{order}/status', [CheckoutController::class, 'checkStatus'])->name('order.check_status');
 

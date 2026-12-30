@@ -76,6 +76,17 @@
                     $user = auth()->user();
                 @endphp
 
+                @if(!$user)
+                    <div class="bg-white rounded-2xl border border-gray-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-sm">
+                        <p class="text-sm text-gray-600">
+                            <span class="font-bold text-gray-900">Primeira vez aqui?</span> Preencha seus dados abaixo — sua conta será criada automaticamente ao finalizar.
+                        </p>
+                        <a href="{{ route('login') }}" class="inline-flex items-center justify-center text-xs font-extrabold text-black bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-xl transition shrink-0">
+                            Já tenho conta · Entrar
+                        </a>
+                    </div>
+                @endif
+
                 @foreach($tickets as $ticket)
                     @php 
                         $quantidade = $selectedTickets[$ticket->id]; 
@@ -94,7 +105,7 @@
                                     <p class="text-sm text-red-600 font-semibold">{{ $ticket->nome }}</p>
                                 </div>
                                 
-                                @if($participanteCount === 1)
+                                @if($participanteCount === 1 && $user)
                                     <button type="button" 
                                             onclick="preencherMeusDados()" 
                                             class="text-xs bg-black text-white px-3 py-1.5 rounded-lg hover:bg-gray-800 transition font-bold shadow-sm flex items-center">
@@ -112,21 +123,39 @@
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Nome Completo *</label>
                                     <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][nome]" required 
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
-                                           id="nome_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.nome', $participanteCount === 1 ? $user->name : '') }}">
+                                           id="nome_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.nome', $participanteCount === 1 ? $user?->name : '') }}">
                                 </div>
+
+                                @if($participanteCount === 1 && !$user)
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-1">E-mail *</label>
+                                        <input type="email" name="participantes[{{ $ticket->id }}][{{ $i }}][email]" required placeholder="seuemail@exemplo.com"
+                                               class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black"
+                                               id="email_1" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.email') }}">
+                                        <p class="text-[11px] text-gray-500 mt-1">Usado para envio do comprovante e recuperação de acesso.</p>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-1">WhatsApp / Telefone *</label>
+                                        <input type="tel" name="participantes[{{ $ticket->id }}][{{ $i }}][telefone]" required placeholder="(48) 99999-9999 ou +DDI"
+                                               class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black"
+                                               id="telefone_1" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.telefone') }}">
+                                        <p class="text-[11px] text-gray-500 mt-1">Usado com seu CPF/Passaporte para acessar seus ingressos.</p>
+                                    </div>
+                                @endif
 
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">CPF (Residente no Brasil)</label>
                                     <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][cpf]" placeholder="000.000.000-00" 
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
-                                           id="cpf_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cpf', $participanteCount === 1 ? $user->cpf : '') }}">
+                                           id="cpf_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cpf', $participanteCount === 1 ? $user?->cpf : '') }}">
                                 </div>
 
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Passaporte (Estrangeiro)</label>
                                     <input type="text" name="participantes[{{ $ticket->id }}][{{ $i }}][passaporte]" placeholder="Nº Passaporte" 
                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
-                                           id="passaporte_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.passaporte', $participanteCount === 1 ? $user->passaporte : '') }}">
+                                           id="passaporte_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.passaporte', $participanteCount === 1 ? $user?->passaporte : '') }}">
                                 </div>
 
                                 <div>
@@ -134,7 +163,7 @@
                                     <input type="date" name="participantes[{{ $ticket->id }}][{{ $i }}][data_nascimento]" required 
                                            class="input-nascimento w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black" 
                                            id="nascimento_{{ $participanteCount }}" 
-                                           value="{{ old('participantes.' . $ticket->id . '.' . $i . '.data_nascimento', $participanteCount === 1 ? $user->data_nascimento?->format('Y-m-d') : '') }}"
+                                           value="{{ old('participantes.' . $ticket->id . '.' . $i . '.data_nascimento', $participanteCount === 1 ? $user?->data_nascimento?->format('Y-m-d') : '') }}"
                                            data-idade-minima="{{ $ticket->idade_minima ?? 0 }}"
                                            data-nome-ingresso="{{ $ticket->nome }}"
                                            data-preco="{{ $ticket->preco }}"
@@ -144,7 +173,7 @@
                                 </div>
 
                                 @php
-                                    $sexoSelecionado = old('participantes.' . $ticket->id . '.' . $i . '.sexo', $participanteCount === 1 ? $user->sexo : '');
+                                    $sexoSelecionado = old('participantes.' . $ticket->id . '.' . $i . '.sexo', $participanteCount === 1 ? $user?->sexo : '');
                                 @endphp
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Sexo *</label>
@@ -164,7 +193,7 @@
                                                placeholder="Digite para pesquisar..." 
                                                autocomplete="off"
                                                class="input-cidade-ibge w-full rounded-xl border-gray-300 shadow-sm focus:border-black focus:ring-black pr-9" 
-                                               id="cidade_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cidade', $participanteCount === 1 ? $user->cidade : '') }}">
+                                               id="cidade_{{ $participanteCount }}" value="{{ old('participantes.' . $ticket->id . '.' . $i . '.cidade', $participanteCount === 1 ? $user?->cidade : '') }}">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                                         </svg>
@@ -565,12 +594,12 @@
         }
 
         function preencherMeusDados() {
-            const nome = "{{ $user->name ?? '' }}";
-            const cpf = "{{ $user->cpf ?? '' }}";
-            const passaporte = "{{ $user->passaporte ?? '' }}";
-            const nascimento = "{{ $user->data_nascimento?->format('Y-m-d') ?? '' }}";
-            const sexo = "{{ $user->sexo ?? '' }}";
-            const cidade = "{{ $user->cidade ?? '' }}";
+            const nome = @json($user?->name ?? '');
+            const cpf = @json($user?->cpf ?? '');
+            const passaporte = @json($user?->passaporte ?? '');
+            const nascimento = @json($user?->data_nascimento?->format('Y-m-d') ?? '');
+            const sexo = @json($user?->sexo ?? '');
+            const cidade = @json($user?->cidade ?? '');
             
             if(document.getElementById('nome_1')) document.getElementById('nome_1').value = nome;
             if(document.getElementById('cpf_1')) document.getElementById('cpf_1').value = cpf;
@@ -585,6 +614,31 @@
         }
 
         function validarIdades(e) {
+            const emailInput = document.getElementById('email_1');
+            const telInput = document.getElementById('telefone_1');
+            if (emailInput && !emailInput.value.trim()) {
+                e.preventDefault();
+                alert('Informe seu e-mail no Participante 1 para criar sua conta e continuar.');
+                emailInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                emailInput.focus();
+                return false;
+            }
+            if (telInput) {
+                const cpf1 = document.getElementById('cpf_1');
+                const digitosTel = telInput.value.replace(/\D/g, '');
+                const temCpf1 = cpf1 && cpf1.value.replace(/\D/g, '').length > 0;
+                const minTel = temCpf1 ? 10 : 7;
+                if (digitosTel.length < minTel) {
+                    e.preventDefault();
+                    alert(temCpf1
+                        ? 'Informe um WhatsApp / Telefone válido com DDD no Participante 1.'
+                        : 'Informe um WhatsApp / Telefone válido no Participante 1.');
+                    telInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    telInput.focus();
+                    return false;
+                }
+            }
+
             const cpfInputs = document.querySelectorAll('input[id^="cpf_"]');
             for (let cpfInput of cpfInputs) {
                 const idx = cpfInput.id.replace('cpf_', '');

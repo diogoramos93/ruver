@@ -8,8 +8,13 @@ use App\Models\Product;
 use App\Models\Coupon;
 use App\Models\OrderParticipant;
 use App\Models\FormAnswer;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class CheckoutController extends Controller
@@ -255,13 +260,132 @@ class CheckoutController extends Controller
             }
         }
 
+        // Dados de visitante (checkout sem login prévio): valida e resolve conta antes da transação/Asaas.
+        $usuarioLogado = auth()->user();
+        $usuarioGuestExistente = null;
+        $guestNovoPayload = null;
+        $primeiroTicketIdCheck = array_key_first($participantesInput);
+        $primeiroParticipanteCheck = ($primeiroTicketIdCheck !== null && is_array($participantesInput[$primeiroTicketIdCheck] ?? null))
+            ? reset($participantesInput[$primeiroTicketIdCheck])
+            : null;
+
+        if (!$usuarioLogado) {
+            if (!is_array($primeiroParticipanteCheck)) {
+                return redirect()->back()->withInput()->with('error', 'Preencha os dados do Participante 1 para continuar.');
+            }
+
+            $nomeGuest = trim((string) ($primeiroParticipanteCheck['nome'] ?? ''));
+            $emailGuest = strtolower(trim((string) ($primeiroParticipanteCheck['email'] ?? '')));
+            $telefoneGuest = trim((string) ($primeiroParticipanteCheck['telefone'] ?? ''));
+            $cpfRawGuest = trim((string) ($primeiroParticipanteCheck['cpf'] ?? ''));
+            $passaporteRawGuest = trim((string) ($primeiroParticipanteCheck['passaporte'] ?? ''));
+            $cpfDigitsGuest = User::normalizeCpf($cpfRawGuest);
+            $passportNormGuest = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $passaporteRawGuest) ?? '');
+            $phoneDigitsGuest = User::normalizePhone($telefoneGuest);
+
+            if ($nomeGuest === '') {
+                return redirect()->back()->withInput()->with('error', 'Informe o nome completo do Participante 1.');
+            }
+            if ($emailGuest === '' || !filter_var($emailGuest, FILTER_VALIDATE_EMAIL)) {
+                return redirect()->back()->withInput()->with('error', 'Informe um e-mail válido no Participante 1 para criar sua conta e receber seu ingresso.');
+            }
+            if ($cpfRawGuest !== '' && strlen($cpfDigitsGuest) !== 11) {
+                return redirect()->back()->withInput()->with('error', 'Informe um CPF válido com 11 dígitos para o Participante 1.');
+            }
+            if ($cpfDigitsGuest === '' && strlen($passportNormGuest) < 5) {
+                return redirect()->back()->withInput()->with('error', 'Informe um CPF válido ou Passaporte (mín. 5 caracteres) no Participante 1.');
+            }
+
+            $minPhoneLen = $cpfDigitsGuest !== '' ? 10 : 7;
+            if (strlen($phoneDigitsGuest) < $minPhoneLen) {
+                return redirect()->back()->withInput()->with('error', $cpfDigitsGuest !== ''
+                    ? 'Informe um WhatsApp / Telefone válido com DDD no Participante 1.'
+                    : 'Informe um WhatsApp / Telefone válido no Participante 1.');
+            }
+
+            $docKey = $cpfDigitsGuest !== '' ? $cpfDigitsGuest : $passportNormGuest;
+            $throttleKey = 'checkout-guest:' . Str::transliterate($docKey) . '|' . $request->ip();
+            $ipThrottleKey = 'checkout-guest-ip:' . $request->ip();
+
+            if (RateLimiter::tooManyAttempts($throttleKey, 10) || RateLimiter::tooManyAttempts($ipThrottleKey, 30)) {
+                $seconds = max(RateLimiter::availableIn($throttleKey), RateLimiter::availableIn($ipThrottleKey));
+                return redirect()->back()->withInput()->with('error', "Muitas tentativas. Aguarde {$seconds} segundos ou acesse pela tela de login.");
+            }
+
+            $matchedUsers = collect();
+            if ($cpfDigitsGuest !== '') {
+                $matchedUsers = User::whereNotNull('cpf')
+                    ->where('cpf', '!=', '')
+                    ->whereRaw("REPLACE(REPLACE(REPLACE(cpf, '.', ''), '-', ''), ' ', '') = ?", [$cpfDigitsGuest])
+                    ->get();
+            } elseif ($passportNormGuest !== '') {
+                $matchedUsers = User::whereNotNull('passaporte')
+                    ->where('passaporte', '!=', '')
+                    ->get()
+                    ->filter(function (User $candidate) use ($passportNormGuest) {
+                        $dbPass = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $candidate->passaporte) ?? '');
+                        return $dbPass !== '' && $dbPass === $passportNormGuest;
+                    })
+                    ->values();
+            }
+
+            if ($matchedUsers->isNotEmpty()) {
+                $hasPrivilegedAccount = $matchedUsers->contains(fn (User $u) => $u->role !== 'cliente');
+                if ($hasPrivilegedAccount) {
+                    return redirect()->back()->withInput()->with('error', 'Este documento está vinculado a uma conta de organizador ou administrador. Clique em "Entrar" para continuar.');
+                }
+
+                $phoneMatched = $matchedUsers->filter(function (User $candidate) use ($phoneDigitsGuest, $minPhoneLen) {
+                    $dbPhone = User::normalizePhone((string) $candidate->telefone);
+                    return strlen($dbPhone) >= $minPhoneLen && $dbPhone === $phoneDigitsGuest;
+                });
+
+                if ($phoneMatched->count() === 1) {
+                    $usuarioGuestExistente = $phoneMatched->first();
+                    RateLimiter::clear($throttleKey);
+                    RateLimiter::clear($ipThrottleKey);
+                } else {
+                    RateLimiter::hit($throttleKey);
+                    RateLimiter::hit($ipThrottleKey);
+                    return redirect()->back()->withInput()->with('error', 'Já existe uma conta cadastrada com este documento. Confirme o mesmo WhatsApp cadastrado ou clique em "Entrar" para continuar.');
+                }
+            } elseif (User::where('email', $emailGuest)->exists()) {
+                RateLimiter::hit($throttleKey);
+                RateLimiter::hit($ipThrottleKey);
+                return redirect()->back()->withInput()->with('error', 'Já existe uma conta cadastrada com este e-mail. Clique em "Entrar" para continuar.');
+            } else {
+                $guestNovoPayload = [
+                    'name' => $nomeGuest,
+                    'email' => $emailGuest,
+                    'password' => Hash::make(Str::random(32)),
+                    'role' => 'cliente',
+                    'cpf' => $cpfDigitsGuest !== '' ? User::formatCpf($cpfDigitsGuest) : null,
+                    'passaporte' => $passaporteRawGuest !== '' ? $passaporteRawGuest : null,
+                    'telefone' => $telefoneGuest,
+                    'data_nascimento' => $primeiroParticipanteCheck['data_nascimento'] ?? null,
+                    'sexo' => $primeiroParticipanteCheck['sexo'] ?? null,
+                    'cidade' => $primeiroParticipanteCheck['cidade'] ?? null,
+                ];
+            }
+        }
+
         // Usamos Transaction do banco para garantir que se der erro em algo, nada é salvo pela metade
 
         DB::beginTransaction();
 
         try {
 
-            $user = auth()->user();
+            $precisaLogarGuest = false;
+
+            if ($usuarioLogado) {
+                $user = $usuarioLogado;
+            } elseif ($usuarioGuestExistente) {
+                $user = $usuarioGuestExistente;
+                $precisaLogarGuest = true;
+            } else {
+                $user = User::create($guestNovoPayload);
+                $precisaLogarGuest = true;
+            }
 
             // Atualiza o perfil do usuário automaticamente caso ele tenha preenchido dados novos na vaga 1
 
@@ -275,11 +399,19 @@ class CheckoutController extends Controller
 
                     $dadosUser = reset($primeiroParticipante);
 
+                    $cpfUpdate = null;
+                    if (!empty($dadosUser['cpf'])) {
+                        $cpfDigitsUpd = User::normalizeCpf($dadosUser['cpf']);
+                        $cpfUpdate = strlen($cpfDigitsUpd) === 11 ? User::formatCpf($cpfDigitsUpd) : $dadosUser['cpf'];
+                    }
+
                     $user->update([
 
-                        'cpf' => $user->cpf ?: ($dadosUser['cpf'] ?? null),
+                        'cpf' => $user->cpf ?: $cpfUpdate,
 
                         'passaporte' => $user->passaporte ?: ($dadosUser['passaporte'] ?? null),
+
+                        'telefone' => $user->telefone ?: (!empty($dadosUser['telefone']) ? trim((string) $dadosUser['telefone']) : null),
 
                         'data_nascimento' => $user->data_nascimento ?: ($dadosUser['data_nascimento'] ?? null),
 
@@ -668,6 +800,11 @@ class CheckoutController extends Controller
             }
 
             DB::commit();
+
+            if ($precisaLogarGuest) {
+                Auth::login($user);
+                $request->session()->regenerate();
+            }
 
             return redirect()->route('order.payment', $order->id)->with('success', 'Pedido gerado com sucesso! Complete a transferência/pagamento abaixo.');
         } catch (\Illuminate\Validation\ValidationException $e) {

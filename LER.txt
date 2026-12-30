@@ -57,7 +57,7 @@ RESUMO DO SEU DIA A DIA
 
 2. Suba para o GitHub (no terminal do VS Code):
 git add .
-git commit -m "ajuste na escolha do produto"
+git commit -m "Correcao do White-Label"
 git push origin main
 Verificação: o terminal exibe main -> main sem erro.
 
