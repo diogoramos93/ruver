@@ -209,7 +209,7 @@
                                                                 data-arquivo="{{ \Illuminate\Support\Str::slug($order->ticket->event->titulo . '-' . $participant->nome) }}-stories.png"
                                                                 class="text-gray-700 hover:text-black font-bold flex items-center shrink-0 bg-white hover:bg-gray-100 px-2 py-1 rounded border border-gray-200 transition cursor-pointer"
                                                                 title="Baixar arte personalizada para postar no Instagram Stories">
-                                                            📥 Stories
+                                                            📥 Arte eu vou
                                                         </button>
                                                     @endif
                                                     <a href="https://api.whatsapp.com/send?text={{ $mensagemZap }}" target="_blank" class="text-green-600 hover:text-green-700 font-bold flex items-center shrink-0 bg-green-50 px-2 py-1 rounded border border-green-100">
@@ -385,7 +385,7 @@
                         if (nome) {
                             ctx.textBaseline = 'top';
                             ctx.fillStyle = '#FFFFFF';
-                            ajustarFonteCanvas(ctx, nome, maxLarguraTexto, 58, 26, '800');
+                            ajustarFonteCanvas(ctx, nome, maxLarguraTexto, 40, 26, '800');
                             ctx.fillText(nome, xTexto, 1348);
                         }
 
