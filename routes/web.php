@@ -219,6 +219,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/paginas/{page}', [\App\Http\Controllers\Admin\PublicPageController::class, 'update'])->name('pages.update');
     Route::patch('/paginas/{page}/alternar-status', [\App\Http\Controllers\Admin\PublicPageController::class, 'toggleStatus'])->name('pages.toggle');
     Route::delete('/paginas/{page}', [\App\Http\Controllers\Admin\PublicPageController::class, 'destroy'])->name('pages.destroy');
+    Route::get('/usuarios', [\App\Http\Controllers\Admin\UserController::class, 'index'])->name('users.index');
+    Route::get('/usuarios/criar', [\App\Http\Controllers\Admin\UserController::class, 'create'])->name('users.create');
+    Route::post('/usuarios', [\App\Http\Controllers\Admin\UserController::class, 'store'])->name('users.store');
+    Route::get('/usuarios/{user}', [\App\Http\Controllers\Admin\UserController::class, 'show'])->name('users.show');
+    Route::delete('/usuarios/{user}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('users.destroy');
 });
 
 // Rotas Comprador Atleta
