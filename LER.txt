@@ -57,7 +57,7 @@ RESUMO DO SEU DIA A DIA
 
 2. Suba para o GitHub (no terminal do VS Code):
 git add .
-git commit -m "Historico de clientes no painel super admin"
+git commit -m "Produtos agora ficam dentro do menu de eventos"
 git push origin main
 Verificação: o terminal exibe main -> main sem erro.
 

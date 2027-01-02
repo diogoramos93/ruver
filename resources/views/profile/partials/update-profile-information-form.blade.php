@@ -129,14 +129,20 @@
 
         <!-- CIDADE E ESTADO -->
         <div class="grid grid-cols-2 gap-4">
-            <div>
+            <div class="relative cidade-profile-wrapper">
                 <x-input-label for="cidade" value="Cidade" />
-                <x-text-input id="cidade" name="cidade" type="text" class="mt-1 block w-full" :value="old('cidade', $user->cidade)" />
+                <div class="relative">
+                    <x-text-input id="cidade" name="cidade" type="text" class="mt-1 block w-full pr-9" :value="old('cidade', $user->cidade)" placeholder="Digite para pesquisar..." autocomplete="off" />
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 mt-0.5 pointer-events-none">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                    </svg>
+                </div>
+                <div id="dropdown_cidades_profile" class="hidden absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-52 overflow-y-auto text-sm"></div>
                 <x-input-error class="mt-2" :messages="$errors->get('cidade')" />
             </div>
             <div>
                 <x-input-label for="estado" value="Estado" />
-                <x-text-input id="estado" name="estado" type="text" class="mt-1 block w-full" :value="old('estado', $user->estado)" />
+                <x-text-input id="estado" name="estado" type="text" class="mt-1 block w-full uppercase" :value="old('estado', $user->estado)" placeholder="Ex: SC" />
                 <x-input-error class="mt-2" :messages="$errors->get('estado')" />
             </div>
         </div>
@@ -156,4 +162,87 @@
             @endif
         </div>
     </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputCidade = document.getElementById('cidade');
+            const inputEstado = document.getElementById('estado');
+            const dropdown = document.getElementById('dropdown_cidades_profile');
+
+            if (!inputCidade || !dropdown) return;
+
+            let listaCidades = [];
+            const normalizar = (str) => str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+            const carregarCidades = async () => {
+                const cacheKey = 'ibge_municipios_v2';
+                try {
+                    const cached = localStorage.getItem(cacheKey);
+                    if (cached) listaCidades = JSON.parse(cached);
+                } catch (e) {}
+
+                if (!listaCidades || !listaCidades.length) {
+                    try {
+                        const res = await fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome');
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        listaCidades = data
+                            .map(m => {
+                                const uf = m.microrregiao?.mesorregiao?.UF?.sigla
+                                    || m['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla;
+                                return uf ? `${m.nome} - ${uf}` : m.nome;
+                            })
+                            .filter(Boolean);
+                        try {
+                            localStorage.setItem(cacheKey, JSON.stringify(listaCidades));
+                        } catch (e) {}
+                    } catch (e) {
+                        return;
+                    }
+                }
+            };
+
+            const renderOpcoes = (termo) => {
+                if (!listaCidades.length) return;
+                const busca = normalizar(termo.trim());
+                const filtradas = (busca
+                    ? listaCidades.filter(c => normalizar(c).includes(busca))
+                    : listaCidades
+                ).slice(0, 40);
+
+                dropdown.innerHTML = '';
+
+                if (!filtradas.length) {
+                    dropdown.innerHTML = '<div class="px-3 py-2.5 text-xs text-gray-400">Nenhuma cidade brasileira encontrada (digitação livre mantida)</div>';
+                } else {
+                    filtradas.forEach(itemTexto => {
+                        const item = document.createElement('div');
+                        item.textContent = itemTexto;
+                        item.className = 'px-3 py-2 cursor-pointer hover:bg-gray-100 text-gray-800 font-medium';
+                        item.addEventListener('mousedown', (e) => {
+                            e.preventDefault();
+                            inputCidade.value = itemTexto;
+                            const idx = itemTexto.lastIndexOf(' - ');
+                            if (inputEstado && idx !== -1) {
+                                inputEstado.value = itemTexto.slice(idx + 3).trim().toUpperCase();
+                            }
+                            dropdown.classList.add('hidden');
+                        });
+                        dropdown.appendChild(item);
+                    });
+                }
+                dropdown.classList.remove('hidden');
+            };
+
+            inputCidade.addEventListener('focus', () => renderOpcoes(inputCidade.value));
+            inputCidade.addEventListener('input', () => renderOpcoes(inputCidade.value));
+            inputCidade.addEventListener('blur', () => {
+                setTimeout(() => {
+                    dropdown.classList.add('hidden');
+                }, 150);
+            });
+
+            carregarCidades();
+        });
+    </script>
 </section>
