@@ -111,12 +111,12 @@ Route::middleware(['auth', 'role:organizador'])->prefix('painel')->name('organiz
     Route::get('/events/{event}/participantes', [\App\Http\Controllers\Organizer\ParticipantController::class, 'index'])->name('events.participants.index');
     Route::put('/events/{event}/participantes/{participant}/produtos', [\App\Http\Controllers\Organizer\ParticipantController::class, 'updateProducts'])->name('events.participants.updateProducts');
     Route::get('/events/{event}/financeiro', [\App\Http\Controllers\Organizer\EventController::class, 'financial'])->name('events.financial');
-    Route::get('/produtos', [\App\Http\Controllers\Organizer\ProductController::class, 'index'])->name('products.index');
-    Route::get('/produtos/criar', [\App\Http\Controllers\Organizer\ProductController::class, 'create'])->name('products.create');
-    Route::post('/produtos', [\App\Http\Controllers\Organizer\ProductController::class, 'store'])->name('products.store');
-    Route::get('/produtos/{product}/editar', [\App\Http\Controllers\Organizer\ProductController::class, 'edit'])->name('products.edit');
-    Route::put('/produtos/{product}', [\App\Http\Controllers\Organizer\ProductController::class, 'update'])->name('products.update');
-    Route::delete('/produtos/{product}', [\App\Http\Controllers\Organizer\ProductController::class, 'destroy'])->name('products.destroy');
+    Route::get('/events/{event}/produtos', [\App\Http\Controllers\Organizer\ProductController::class, 'index'])->name('events.products.index');
+    Route::get('/events/{event}/produtos/criar', [\App\Http\Controllers\Organizer\ProductController::class, 'create'])->name('events.products.create');
+    Route::post('/events/{event}/produtos', [\App\Http\Controllers\Organizer\ProductController::class, 'store'])->name('events.products.store');
+    Route::get('/events/{event}/produtos/{product}/editar', [\App\Http\Controllers\Organizer\ProductController::class, 'edit'])->name('events.products.edit');
+    Route::put('/events/{event}/produtos/{product}', [\App\Http\Controllers\Organizer\ProductController::class, 'update'])->name('events.products.update');
+    Route::delete('/events/{event}/produtos/{product}', [\App\Http\Controllers\Organizer\ProductController::class, 'destroy'])->name('events.products.destroy');
 
     // ==========================================
 

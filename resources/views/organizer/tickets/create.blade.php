@@ -150,7 +150,7 @@
                         @endforeach
                     @else
                         <div class="col-span-full p-4 bg-gray-50 text-center rounded-lg border border-gray-200">
-                            <p class="text-sm text-gray-500">Você ainda não tem produtos cadastrados. <a href="{{ route('organizer.products.index') }}" class="text-black font-bold hover:underline">Criar Produto</a></p>
+                            <p class="text-sm text-gray-500">Você ainda não tem produtos cadastrados. <a href="{{ route('organizer.events.products.index', $event->id) }}" class="text-black font-bold hover:underline">Criar Produto</a></p>
                         </div>
                     @endif
                 </div>

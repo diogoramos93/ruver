@@ -1,15 +1,21 @@
 @extends('layouts.organizer')
 
-@section('title', 'Novo Produto')
+@section('title', 'Novo Produto - ' . $event->titulo)
 
 @section('content')
 
+    <div class="mb-6">
+        <h2 class="text-2xl font-extrabold text-gray-900 tracking-tight">Gerenciar Evento: {{ $event->titulo }}</h2>
+    </div>
+
+    @include('organizer.partials.submenu')
+
     <div class="mb-8 flex items-center justify-between">
         <div>
-            <h2 class="text-2xl font-extrabold text-gray-900 tracking-tight">Criar Novo Produto</h2>
-            <p class="text-sm text-gray-500 mt-1">Cadastre itens para vender como add-ons (Camisetas, Copos, Estacionamento).</p>
+            <h3 class="text-xl font-extrabold text-gray-900 tracking-tight">Criar Novo Produto</h3>
+            <p class="text-sm text-gray-500 mt-1">Cadastre itens para vender como add-ons neste evento (Camisetas, Copos, Estacionamento).</p>
         </div>
-        <a href="{{ route('organizer.products.index') }}" class="text-sm font-bold text-gray-500 hover:text-black transition">
+        <a href="{{ route('organizer.events.products.index', $event->id) }}" class="text-sm font-bold text-gray-500 hover:text-black transition">
             &larr; Voltar
         </a>
     </div>
@@ -24,7 +30,7 @@
         </div>
     @endif
 
-    <form action="{{ route('organizer.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-8">
+    <form action="{{ route('organizer.events.products.store', $event->id) }}" method="POST" enctype="multipart/form-data" class="space-y-8">
         @csrf
 
         <!-- 1. DADOS BÁSICOS -->
@@ -101,7 +107,7 @@
 
         <!-- BOTÕES -->
         <div class="flex justify-end space-x-4">
-            <a href="{{ route('organizer.products.index') }}" class="inline-flex items-center px-6 py-3 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold rounded-xl shadow-sm transition">
+            <a href="{{ route('organizer.events.products.index', $event->id) }}" class="inline-flex items-center px-6 py-3 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold rounded-xl shadow-sm transition">
                 Cancelar
             </a>
             <button type="submit" class="inline-flex items-center px-8 py-3 bg-black hover:bg-gray-800 text-white font-bold rounded-xl shadow-md transition">

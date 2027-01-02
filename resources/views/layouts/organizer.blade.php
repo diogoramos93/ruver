@@ -51,10 +51,6 @@
         Eventos
     </a>
     
-    <a href="{{ route('organizer.products.index') }}" class="text-sm transition pb-1 {{ request()->routeIs('organizer.products.*') ? 'font-bold text-white border-b-2 border-white' : 'font-semibold text-gray-400 hover:text-white' }}">
-        Produtos
-    </a>
-    
     <a href="{{ route('organizer.settings.index') }}" class="text-sm transition pb-1 {{ request()->routeIs('organizer.settings.*') ? 'font-bold text-white border-b-2 border-white' : 'font-semibold text-gray-400 hover:text-white' }}">
         Configurações
     </a>

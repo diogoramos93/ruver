@@ -60,6 +60,11 @@ class Event extends Model
         return $this->hasMany(Ticket::class);
     }
 
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
+
     // ========================================
     // NOVO: Accessor que verifica se o evento já
     // terminou (data_termino < hoje).

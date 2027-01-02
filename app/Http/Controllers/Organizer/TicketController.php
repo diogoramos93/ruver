@@ -30,7 +30,10 @@ class TicketController extends Controller
             abort(403, 'Ação não autorizada.');
         }
 
-        $produtos = Product::where('organizer_id', $organizer->id)->where('ativo', 1)->get();
+        $produtos = Product::where('organizer_id', $organizer->id)
+            ->where('event_id', $event->id)
+            ->where('ativo', 1)
+            ->get();
         
         // 👇 AGORA BUSCA DIRETO DA TABELA NOVA DE CATEGORIAS 👇
         $modalidades = TicketCategory::where('event_id', $event->id)->pluck('nome');
@@ -87,7 +90,10 @@ class TicketController extends Controller
             abort(403, 'Ação não autorizada.');
         }
 
-        $produtos = Product::where('organizer_id', $organizer->id)->where('ativo', 1)->get();
+        $produtos = Product::where('organizer_id', $organizer->id)
+            ->where('event_id', $event->id)
+            ->where('ativo', 1)
+            ->get();
         
         // 👇 AGORA BUSCA DIRETO DA TABELA NOVA DE CATEGORIAS 👇
         $modalidades = TicketCategory::where('event_id', $event->id)->pluck('nome');

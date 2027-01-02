@@ -12,6 +12,7 @@ class Product extends Model
 
     protected $fillable = [
         'organizer_id',
+        'event_id',
         'titulo',
         'categoria',
         'tipo',
@@ -23,6 +24,11 @@ class Product extends Model
     public function organizer()
     {
         return $this->belongsTo(Organizer::class);
+    }
+
+    public function event()
+    {
+        return $this->belongsTo(Event::class);
     }
 
     public function attributes()

@@ -1,16 +1,22 @@
 @extends('layouts.organizer')
 
-@section('title', 'Meus Produtos')
+@section('title', 'Produtos - ' . $event->titulo)
 
 @section('content')
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-extrabold text-gray-900 tracking-tight">Gerenciar Evento: {{ $event->titulo }}</h2>
+    </div>
+
+    @include('organizer.partials.submenu')
 
     <!-- Cabeçalho da Página -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
         <div>
-            <h2 class="text-xl font-extrabold text-gray-900 tracking-tight">Meus Produtos</h2>
-            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Gerencie produtos adicionais para vender com seus ingressos.</p>
+            <h3 class="text-xl font-extrabold text-gray-900 tracking-tight">Produtos do Evento</h3>
+            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Gerencie produtos adicionais para vender com os ingressos deste evento.</p>
         </div>
-        <a href="{{ route('organizer.products.create') }}" class="inline-flex items-center px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-sm font-bold rounded-xl shadow-sm transition">
+        <a href="{{ route('organizer.events.products.create', $event->id) }}" class="inline-flex items-center px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-sm font-bold rounded-xl shadow-sm transition">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 mr-1.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
@@ -80,11 +86,11 @@
 
                 <!-- Rodapé Compacto -->
                 <div class="px-3.5 py-2.5 border-t border-gray-100 bg-gray-50/50 flex items-center justify-between gap-2">
-                    <a href="{{ route('organizer.products.edit', $product->id) }}" class="flex-1 text-center py-1.5 bg-white hover:bg-gray-100 border border-gray-200 text-gray-800 text-xs font-bold rounded-lg transition">
+                    <a href="{{ route('organizer.events.products.edit', [$event->id, $product->id]) }}" class="flex-1 text-center py-1.5 bg-white hover:bg-gray-100 border border-gray-200 text-gray-800 text-xs font-bold rounded-lg transition">
                         Editar
                     </a>
 
-                    <form action="{{ route('organizer.products.destroy', $product->id) }}" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este produto?');">
+                    <form action="{{ route('organizer.events.products.destroy', [$event->id, $product->id]) }}" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este produto?');">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-lg transition">
@@ -99,7 +105,7 @@
                 <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
                 <h3 class="text-base font-bold text-gray-900">Nenhum produto cadastrado</h3>
                 <p class="text-sm text-gray-500 mt-1 mb-5">Crie camisetas, copos, ou combos para vender junto com seus ingressos.</p>
-                <a href="{{ route('organizer.products.create') }}" class="inline-flex items-center px-5 py-2.5 bg-black hover:bg-gray-800 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                <a href="{{ route('organizer.events.products.create', $event->id) }}" class="inline-flex items-center px-5 py-2.5 bg-black hover:bg-gray-800 text-white text-sm font-bold rounded-xl shadow-sm transition">
                     Criar Primeiro Produto
                 </a>
             </div>
