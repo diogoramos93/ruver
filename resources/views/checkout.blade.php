@@ -79,7 +79,7 @@
                 @if(!$user)
                     <div class="bg-white rounded-2xl border border-gray-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-sm">
                         <p class="text-sm text-gray-600">
-                            <span class="font-bold text-gray-900">Primeira vez aqui?</span> Preencha seus dados abaixo — sua conta será criada automaticamente ao finalizar.
+                            <span class="font-bold text-gray-900">Primeira vez aqui?</span> Preencha seus dados abaixo, sua conta será criada automaticamente ao finalizar.
                         </p>
                         <a href="{{ route('login') }}" class="inline-flex items-center justify-center text-xs font-extrabold text-black bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-xl transition shrink-0">
                             Já tenho conta · Entrar
